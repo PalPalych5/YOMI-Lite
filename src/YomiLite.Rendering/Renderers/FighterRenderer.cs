@@ -5,8 +5,12 @@ using YomiLite.Rendering.Geometry;
 
 namespace YomiLite.Rendering.Renderers;
 
-public static class FighterRenderer
+public sealed class FighterRenderer
 {
+    private double _cachedScale = double.NaN;
+    private Pen? _player1Pen;
+    private Pen? _player2Pen;
+
     private const double HeadRadius = 0.2;
     private const double BoneThickness = 0.09;
 
@@ -33,7 +37,9 @@ public static class FighterRenderer
     private static readonly Point FrontFoot = new(0.35, 0);
     private static readonly Point RearFoot = new(-0.35, 0);
 
-    public static void Draw(
+
+
+    public void Draw(
         DrawingContext context,
         in CoordinateTransform transform,
         double x,
@@ -53,9 +59,7 @@ public static class FighterRenderer
             ? Player1Brush
             : Player2Brush;
 
-        var pen = new Pen(
-            brush,
-            transform.ToScreenLength(BoneThickness));
+        Pen pen = GetPen(transform.Scale, isPlayerOne);
 
         Point origin = transform.ToScreen(x, y);
         double scale = transform.Scale;
@@ -119,4 +123,28 @@ public static class FighterRenderer
             TransformJoint(start, origin, scale, facing),
             TransformJoint(end, origin, scale, facing));
     }
+
+    private Pen GetPen(double scale, bool isPlayerOne)
+    {
+        // Сбрасываем кэш только при изменении масштаба.
+        if (_cachedScale != scale)
+        {
+            _cachedScale = scale;
+
+            _player1Pen = null;
+            _player2Pen = null;
+        }
+
+        double thickness = BoneThickness * scale;
+
+        if (isPlayerOne)
+        {
+            return _player1Pen ??=
+                new Pen(Player1Brush, thickness);
+        }
+
+        return _player2Pen ??=
+            new Pen(Player2Brush, thickness);
+    }
+
 }

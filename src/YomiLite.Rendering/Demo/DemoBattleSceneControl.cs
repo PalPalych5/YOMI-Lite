@@ -7,14 +7,12 @@ using YomiLite.Rendering.Controls;
 
 namespace YomiLite.Rendering.Demo;
 
-/// <summary>
-/// Автономный демонстрационный компонент.
-/// Предназначен для проверки графической подсистемы
-/// независимо от игрового ядра.
-/// </summary>
 public sealed class DemoBattleSceneControl : BattleSceneControl
 {
-    private readonly Stopwatch _clock = new();
+    private const int ResizePauseMs = 150;
+
+    private int _frameIndex;
+    private long _lastResizeTimestamp;
 
     private readonly DispatcherTimer _timer = new()
     {
@@ -25,6 +23,7 @@ public sealed class DemoBattleSceneControl : BattleSceneControl
     public DemoBattleSceneControl()
     {
         _timer.Tick += OnTick;
+        SizeChanged += OnSceneSizeChanged;
     }
 
     protected override void OnAttachedToVisualTree(
@@ -32,38 +31,43 @@ public sealed class DemoBattleSceneControl : BattleSceneControl
     {
         base.OnAttachedToVisualTree(e);
 
-        Frame = DemoFrameProvider.GetFrame(0);
+        _frameIndex = 0;
+        _lastResizeTimestamp = Stopwatch.GetTimestamp();
 
-        if (Design.IsDesignMode)
-            return;
+        Frame = DemoFrameProvider.GetFrame(_frameIndex);
 
-        _clock.Restart();
-        _timer.Start();
+        if (!Design.IsDesignMode)
+            _timer.Start();
     }
 
     protected override void OnDetachedFromVisualTree(
         VisualTreeAttachmentEventArgs e)
     {
         _timer.Stop();
-        _clock.Stop();
 
         base.OnDetachedFromVisualTree(e);
     }
 
+    private void OnSceneSizeChanged(
+        object? sender, SizeChangedEventArgs e)
+    {
+        _lastResizeTimestamp = Stopwatch.GetTimestamp();
+    }
+
     private void OnTick(object? sender, EventArgs e)
     {
-        long elapsedFrames = (long)(
-            _clock.Elapsed.TotalSeconds *
-            DemoFrameProvider.FramesPerSecond);
-
-        int frameIndex = (int)(
-            elapsedFrames % DemoFrameProvider.FrameCount);
-
-        // Не обновляем сцену повторно,
-        // если номер кадра не изменился.
-        if (Frame.FrameIndex == frameIndex)
+        // Не продвигаем воспроизведение,
+        // пока пользователь изменяет размер окна.
+        if (Stopwatch.GetElapsedTime(_lastResizeTimestamp)
+            .TotalMilliseconds < ResizePauseMs)
+        {
             return;
+        }
 
-        Frame = DemoFrameProvider.GetFrame(frameIndex);
+        // Продвигаемся строго на один кадр.
+        _frameIndex =
+            (_frameIndex + 1) % DemoFrameProvider.FrameCount;
+
+        Frame = DemoFrameProvider.GetFrame(_frameIndex);
     }
 }

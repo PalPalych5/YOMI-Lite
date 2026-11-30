@@ -35,6 +35,8 @@ public class BattleSceneControl : Control
         set => SetValue(FrameProperty, value);
     }
 
+    private readonly FighterRenderer _fighterRenderer = new();
+
     public override void Render(DrawingContext context)
     {
         base.Render(context);
@@ -55,7 +57,7 @@ public class BattleSceneControl : Control
         if (!transform.IsValid)
             return;
 
-        FighterRenderer.Draw(
+        _fighterRenderer.Draw(
             context,
             in transform,
             frame.Player1.X,
@@ -63,7 +65,7 @@ public class BattleSceneControl : Control
             frame.Player1.Facing,
             isPlayerOne: true);
 
-        FighterRenderer.Draw(
+        _fighterRenderer.Draw(
             context,
             in transform,
             frame.Player2.X,
