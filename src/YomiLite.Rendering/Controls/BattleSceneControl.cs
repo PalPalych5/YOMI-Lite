@@ -1,29 +1,52 @@
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using YomiLite.Rendering.Geometry;
+using YomiLite.Rendering.Models;
 using YomiLite.Rendering.Renderers;
 
 namespace YomiLite.Rendering.Controls;
 
 public class BattleSceneControl : Control
 {
-    private const double ArenaWidth = 20;
-    private const double ArenaHeight = 10;
     private const double Padding = 24;
+
+    // Временное демонстрационное состояние.
+    // TODO: Подключить данные из Core.FrameSnapshot.
+    public static readonly StyledProperty<RenderFrame> FrameProperty =
+        AvaloniaProperty.Register<BattleSceneControl, RenderFrame>(
+            nameof(Frame),
+            defaultValue: new RenderFrame(
+                FrameIndex: 0,
+                ArenaWidth: 20,
+                ArenaHeight: 10,
+                Player1: new RenderFighter(-3, 0, 1),
+                Player2: new RenderFighter(3, 0, -1)));
+
+    static BattleSceneControl()
+    {
+        AffectsRender<BattleSceneControl>(FrameProperty);
+    }
+
+    public RenderFrame Frame
+    {
+        get => GetValue(FrameProperty);
+        set => SetValue(FrameProperty, value);
+    }
 
     public override void Render(DrawingContext context)
     {
         base.Render(context);
 
-        // Подготовка системы координат.
+        RenderFrame frame = Frame;
+
         var transform = new CoordinateTransform(
             Bounds.Size,
-            ArenaWidth,
-            ArenaHeight,
+            frame.ArenaWidth,
+            frame.ArenaHeight,
             Padding);
 
-        // Отрисовка окружения.
         ArenaRenderer.Draw(
             context,
             in transform,
@@ -32,22 +55,20 @@ public class BattleSceneControl : Control
         if (!transform.IsValid)
             return;
 
-        // Отрисовка первого бойца.
         FighterRenderer.Draw(
             context,
             in transform,
-            x: -3,
-            y: 0,
-            facing: 1,
+            frame.Player1.X,
+            frame.Player1.Y,
+            frame.Player1.Facing,
             isPlayerOne: true);
 
-        // Отрисовка второго бойца.
         FighterRenderer.Draw(
             context,
             in transform,
-            x: 3,
-            y: 0,
-            facing: -1,
+            frame.Player2.X,
+            frame.Player2.Y,
+            frame.Player2.Facing,
             isPlayerOne: false);
     }
 }

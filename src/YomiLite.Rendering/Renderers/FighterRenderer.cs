@@ -45,6 +45,8 @@ public static class FighterRenderer
             return;
 
         // Нормализация направления.
+        // Временное соглашение: -1 — влево, +1 — вправо.
+        // TODO: Использовать согласованное представление Facing из Core.
         facing = facing < 0 ? -1 : 1;
 
         IBrush brush = isPlayerOne
