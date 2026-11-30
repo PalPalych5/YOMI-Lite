@@ -1,16 +1,23 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
-using YomiLite.Rendering.Geometry;
+using YomiLite.Rendering.Controls.Layers;
 using YomiLite.Rendering.Models;
-using YomiLite.Rendering.Renderers;
 
 namespace YomiLite.Rendering.Controls;
 
-public class BattleSceneControl : Control
+public class BattleSceneControl : Grid
 {
-    private const double Padding = 24;
+    private const double ScenePadding = 24;
+
+    private readonly ArenaLayer _arenaLayer =
+        new(ScenePadding);
+
+    private readonly FighterLayer _fighterLayer =
+        new(ScenePadding);
+
+    private readonly EffectsLayer _effectsLayer =
+        new();
 
     // Временное демонстрационное состояние.
     // TODO: Подключить данные из Core.FrameSnapshot.
@@ -24,53 +31,44 @@ public class BattleSceneControl : Control
                 Player1: new RenderFighter(-3, 0, 1),
                 Player2: new RenderFighter(3, 0, -1)));
 
-    static BattleSceneControl()
-    {
-        AffectsRender<BattleSceneControl>(FrameProperty);
-    }
-
     public RenderFrame Frame
     {
         get => GetValue(FrameProperty);
         set => SetValue(FrameProperty, value);
     }
 
-    private readonly FighterRenderer _fighterRenderer = new();
-
-    public override void Render(DrawingContext context)
+    public BattleSceneControl()
     {
-        base.Render(context);
+        // Порядок добавления определяет
+        // порядок наложения слоёв.
+        Children.Add(_arenaLayer);
+        Children.Add(_fighterLayer);
+        Children.Add(_effectsLayer);
 
-        RenderFrame frame = Frame;
+        UpdateLayers(Frame);
+    }
 
-        var transform = new CoordinateTransform(
-            Bounds.Size,
+    protected override void OnPropertyChanged(
+        AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == FrameProperty &&
+            _arenaLayer is not null &&
+            _fighterLayer is not null)
+        {
+            UpdateLayers(Frame);
+        }
+    }
+
+    private void UpdateLayers(in RenderFrame frame)
+    {
+        _arenaLayer.UpdateArena(
             frame.ArenaWidth,
-            frame.ArenaHeight,
-            Padding);
+            frame.ArenaHeight);
 
-        ArenaRenderer.Draw(
-            context,
-            in transform,
-            Bounds.Size);
+        _fighterLayer.UpdateFrame(in frame);
 
-        if (!transform.IsValid)
-            return;
-
-        _fighterRenderer.Draw(
-            context,
-            in transform,
-            frame.Player1.X,
-            frame.Player1.Y,
-            frame.Player1.Facing,
-            isPlayerOne: true);
-
-        _fighterRenderer.Draw(
-            context,
-            in transform,
-            frame.Player2.X,
-            frame.Player2.Y,
-            frame.Player2.Facing,
-            isPlayerOne: false);
+        // TODO: Передача визуальных событий в EffectsLayer.
     }
 }
