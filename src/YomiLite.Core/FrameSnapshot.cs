@@ -1,8 +1,8 @@
 ﻿namespace YomiLite.Core
 {
-   // cнимок кадра
+   // TODO: cнимок кадра
    public class FrameSnapshot
    {
 
    }
-}
+   }
