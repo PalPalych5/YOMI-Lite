@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:YomiLite.App.Localization"
              xmlns:vm="using:YomiLite.App.ViewModels"
              xmlns:views="using:YomiLite.App.Views"
              x:Class="YomiLite.App.Views.BattleView"
@@ -13,6 +14,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="BattleResources.axaml" />
             </ResourceDictionary.MergedDictionaries>
+            <views:BattleIconConverter x:Key="BattleIconConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -27,6 +29,12 @@
             <Setter Property="LetterSpacing" Value="0.8" />
             <Setter Property="Foreground" Value="{StaticResource BattleSecondaryText}" />
         </Style>
+        <Style Selector="TextBlock.active-player">
+            <Setter Property="Foreground" Value="{StaticResource BattlePlayerOne}" />
+        </Style>
+        <Style Selector="TextBlock.active-player.second">
+            <Setter Property="Foreground" Value="{StaticResource BattlePlayerTwo}" />
+        </Style>
         <Style Selector="TextBlock.decision-status.ready">
             <Setter Property="Foreground" Value="{StaticResource BattleReady}" />
         </Style>
@@ -36,21 +44,20 @@
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*,Auto" Background="{StaticResource Battlefield}">
-        <Border Grid.Row="0" Background="{StaticResource BattleSurface}"
-                BorderBrush="{StaticResource BattleBorder}" BorderThickness="0,0,0,1"
+        <Border Grid.Row="0"
                 Padding="24,16,24,12">
             <Grid ColumnDefinitions="*,132,*" ColumnSpacing="12">
                 <views:FighterHud Classes="player-one" DataContext="{Binding BlueFighter}" />
 
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Classes="section-label" Text="DEMO MATCH" HorizontalAlignment="Center" />
+                    <TextBlock Classes="section-label" Text="{x:Static loc:BattleText.DemoMatch}" HorizontalAlignment="Center" />
                     <TextBlock Text="{Binding Timer}" FontSize="34" FontWeight="Bold"
                                FontFeatures="tnum" HorizontalAlignment="Center" />
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
                         <TextBlock Classes="caption" FontFeatures="tnum"
-                                   Text="{Binding Turn, StringFormat='Turn {0}'}" />
+                                   Text="{Binding Turn, StringFormat={x:Static loc:BattleText.Turn}}" />
                         <TextBlock Classes="caption" FontFeatures="tnum"
-                                   Text="{Binding Frame, StringFormat='Frame {0}'}" />
+                                   Text="{Binding Frame, StringFormat={x:Static loc:BattleText.Frame}}" />
                     </StackPanel>
                 </StackPanel>
 
@@ -60,123 +67,132 @@
 
         <ContentControl Grid.Row="1" x:Name="BattleSceneHost"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-            <TextBlock Classes="caption" Text="Battle scene preview"
+            <TextBlock Classes="caption" Text="{x:Static loc:BattleText.ScenePreview}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
         </ContentControl>
 
-        <Border Grid.Row="2" Background="{StaticResource BattleSurface}"
-                BorderBrush="{StaticResource BattleBorder}" BorderThickness="0,1,0,0"
-                Padding="16,12">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16" MinHeight="116" MaxWidth="1200">
-                <Grid RowDefinitions="Auto,*" RowSpacing="8" MinWidth="172">
-                    <TextBlock Classes="section-label" Text="ACTIONS" />
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
-                                  VerticalScrollBarVisibility="Auto" MaxHeight="112"
-                                  IsEnabled="{Binding CanEdit}">
-                        <ItemsControl ItemsSource="{Binding ActionGroups}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:ActionGroup">
-                                    <StackPanel Margin="0,0,8,4" Spacing="4">
-                                        <TextBlock Classes="caption" Text="{Binding Name}" />
-                                        <ItemsControl ItemsSource="{Binding Options}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <WrapPanel />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ActionOption">
-                                                    <RadioButton Theme="{StaticResource BattleActionTile}"
-                                                                 Margin="0,0,4,0" GroupName="BattleAction"
-                                                                 AutomationProperties.Name="{Binding Name}"
-                                                                 IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                                                 Command="{Binding $parent[views:BattleView].((vm:BattleViewModel)DataContext).SelectActionCommand}"
-                                                                 CommandParameter="{Binding}">
-                                                        <StackPanel Spacing="2">
-                                                            <TextBlock Text="{Binding Symbol}" FontSize="18"
-                                                                       FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                                            <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" />
-                                                        </StackPanel>
-                                                    </RadioButton>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Grid>
-
-                <Border Grid.Column="1" Padding="16,0,0,0" BorderThickness="1,0,0,0"
-                        BorderBrush="{StaticResource BattleBorder}" MinWidth="277">
-                    <Grid RowDefinitions="Auto,*" RowSpacing="8">
-                        <TextBlock Classes="section-label" Text="PARAMETERS" />
-                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
-                                      VerticalScrollBarVisibility="Auto" MaxHeight="112">
-                            <Grid MinHeight="112">
-                                <TextBlock Classes="caption" Text="{Binding ParameterHint}"
-                                           IsVisible="{Binding !ShowParameters}" />
-                                <StackPanel Spacing="8" IsVisible="{Binding ShowParameters}"
-                                            IsEnabled="{Binding CanEdit}">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Classes="caption" Text="Direction · relative to facing" />
-                                        <ListBox Theme="{StaticResource BattleSegmentGroup}"
-                                                 AutomationProperties.Name="Direction relative to fighter facing"
-                                                 ItemsSource="{Binding Directions}"
-                                                 SelectedItem="{Binding SelectedDirection, Mode=TwoWay}">
-                                            <ListBox.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:DirectionOption">
-                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                        <TextBlock Text="{Binding Symbol}"
-                                                                   Foreground="{StaticResource BattleSecondaryText}" />
-                                                        <TextBlock Text="{Binding Name}" />
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ListBox.ItemTemplate>
-                                        </ListBox>
-                                    </StackPanel>
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Classes="caption" Text="Intensity" />
-                                        <ListBox Theme="{StaticResource BattleSegmentGroup}"
-                                                 AutomationProperties.Name="Intensity"
-                                                 ItemsSource="{Binding Intensities}"
-                                                 SelectedItem="{Binding SelectedIntensity, Mode=TwoWay}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Grid>
+        <Border Grid.Row="2"
+                Padding="16,8,16,16">
+            <Panel MinHeight="90">
+                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="12" HorizontalAlignment="Center"
+                          IsVisible="{Binding !IsHandoff}">
+                    <Grid ColumnDefinitions="156,270" ColumnSpacing="8" VerticalAlignment="Center">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                                      MaxHeight="90" IsEnabled="{Binding CanEdit}">
+                            <ItemsControl ItemsSource="{Binding ActionGroups}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ActionGroup">
+                                        <StackPanel Margin="0" Spacing="4">
+                                            <TextBlock Classes="caption" Text="{Binding Name}" FontSize="11" />
+                                            <ItemsControl ItemsSource="{Binding Options}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ActionOption">
+                                                        <RadioButton Theme="{StaticResource BattleActionTile}"
+                                                                     GroupName="BattleAction"
+                                                                     AutomationProperties.Name="{Binding Name}"
+                                                                     AutomationProperties.HelpText="{Binding Tooltip}"
+                                                                     IsEnabled="{Binding IsAvailable}" ToolTip.ShowOnDisabled="True"
+                                                                     ToolTip.Tip="{Binding Tooltip}" ToolTip.Placement="Top"
+                                                                     ToolTip.VerticalOffset="-6"
+                                                                     IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                     Command="{Binding $parent[views:BattleView].((vm:BattleViewModel)DataContext).SelectActionCommand}"
+                                                                     CommandParameter="{Binding}">
+                                                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                                                <PathIcon Width="22" Height="22" IsVisible="{Binding HasIcon}"
+                                                                          Data="{Binding IconKey, Converter={StaticResource BattleIconConverter}, ConverterParameter={StaticResource BattleIcons}}" />
+                                                                <TextBlock Text="{Binding Name}" FontSize="11" MaxWidth="70"
+                                                                           TextWrapping="Wrap" TextAlignment="Center" />
+                                                            </StackPanel>
+                                                        </RadioButton>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </ScrollViewer>
-                    </Grid>
-                </Border>
 
-                <Border Grid.Column="2" Padding="16,0,0,0" BorderThickness="1,0,0,0"
-                        BorderBrush="{StaticResource BattleBorder}">
-                    <StackPanel Width="172" Spacing="8">
+                        <Grid Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{Binding ParameterHint}"
+                                       IsVisible="{Binding !ShowParameters}" />
+                            <StackPanel Spacing="4" IsVisible="{Binding ShowParameters}" IsEnabled="{Binding CanEdit}">
+                                <TextBlock Classes="caption" Text="{Binding MovementHeading}" />
+                                <Panel>
+                                    <Border Height="1" Margin="20,0" VerticalAlignment="Center"
+                                            Background="{StaticResource BattleBorder}" IsHitTestVisible="False" />
+                                    <ListBox Theme="{StaticResource BattleSegmentGroup}"
+                                             AutomationProperties.Name="{Binding MovementHeading}"
+                                             ItemsSource="{Binding MovementPositions}"
+                                             SelectedItem="{Binding SelectedPosition, Mode=TwoWay}">
+                                        <ListBox.Styles>
+                                            <Style Selector="ListBoxItem" x:DataType="vm:MovementPosition">
+                                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                                <Setter Property="ToolTip.Tip" Value="{Binding Name}" />
+                                                <Setter Property="ToolTip.Placement" Value="Top" />
+                                                <Setter Property="ToolTip.VerticalOffset" Value="-6" />
+                                            </Style>
+                                        </ListBox.Styles>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:MovementPosition">
+                                                <TextBlock Text="{Binding Mark}" FontSize="18" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Center" />
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Panel>
+                                <Grid ColumnDefinitions="*,*">
+                                    <TextBlock Classes="caption" Text="{Binding LeftDirection}" />
+                                    <TextBlock Grid.Column="1" Classes="caption" Text="{Binding RightDirection}"
+                                               HorizontalAlignment="Right" />
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" Width="230" Spacing="4" VerticalAlignment="Center">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                             <TextBlock Text="{Binding CurrentPlayer}" FontWeight="SemiBold"
-                                       Foreground="{StaticResource BattlePlayerOne}" />
+                                       Classes="active-player" Classes.second="{Binding IsSecondPlayer}" />
                             <TextBlock Grid.Column="1" Classes="caption decision-status"
                                        Classes.ready="{Binding CanLockIn}"
                                        Classes.confirmed="{Binding IsConfirmed}"
                                        Text="{Binding DecisionStatus}" TextAlignment="Right"
                                        VerticalAlignment="Center" />
                         </Grid>
-                        <TextBlock Text="{Binding DecisionSummary}" TextTrimming="CharacterEllipsis"
+                        <TextBlock Text="{Binding DecisionSummary}" TextWrapping="Wrap" MinHeight="34"
                                    ToolTip.Tip="{Binding DecisionSummary}" />
-                        <Button Theme="{StaticResource BattleLockIn}"
-                                Classes.confirmed="{Binding IsConfirmed}"
-                                Content="{Binding LockInLabel}" HorizontalAlignment="Stretch"
-                                Command="{Binding LockInCommand}" />
-                        <Button Theme="{StaticResource BattleButton}" Content="Reset demo" FontSize="11"
-                                HorizontalAlignment="Right" Command="{Binding ResetDemoCommand}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Button Theme="{StaticResource BattleLockIn}"
+                                    Classes.confirmed="{Binding IsConfirmed}"
+                                    Content="{Binding LockInLabel}" HorizontalAlignment="Stretch"
+                                    Command="{Binding LockInCommand}" />
+                            <Button Grid.Column="1" Theme="{StaticResource BattleButton}" Content="{x:Static loc:BattleText.Reset}"
+                                    FontSize="11" VerticalAlignment="Center" Command="{Binding ResetDemoCommand}" />
+                        </Grid>
                     </StackPanel>
-                </Border>
-            </Grid>
+                </Grid>
+                <StackPanel IsVisible="{Binding IsHandoff}" Spacing="8"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding HandoffMessage}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <Button Theme="{StaticResource BattleLockIn}" Content="{x:Static loc:BattleText.AcceptHandoff}"
+                                Command="{Binding AcceptHandoffCommand}" />
+                        <Button Theme="{StaticResource BattleButton}" Content="{x:Static loc:BattleText.Reset}"
+                                Command="{Binding ResetDemoCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Panel>
         </Border>
     </Grid>
 </UserControl>

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:YomiLite.App.Localization"
              xmlns:models="using:YomiLite.App.Models"
              xmlns:views="using:YomiLite.App.Views"
              x:Class="YomiLite.App.Views.FighterHud"
@@ -75,36 +76,36 @@
 
         <ProgressBar Grid.Row="1" Classes="health" Theme="{StaticResource FighterMeter}"
                      Value="{Binding Health, Mode=OneWay}" Maximum="{Binding MaxHealth}"
-                     AutomationProperties.Name="{Binding Name, StringFormat='{}{0} health'}" />
+                     AutomationProperties.Name="{Binding Name, StringFormat={x:Static loc:BattleText.HealthName}}" />
 
         <Grid Grid.Row="2" Classes="mirror" ColumnDefinitions="Auto,Auto,*,*" ColumnSpacing="12">
-            <StackPanel Spacing="4" ToolTip.Tip="{Binding AirOptions, StringFormat='Air options remaining: {0}'}">
-                <TextBlock Classes="resource" Text="{Binding AirOptions, StringFormat='Air Options {0}'}"
-                           AutomationProperties.Name="{Binding AirOptions, StringFormat='Air options remaining: {0}'}" />
+            <StackPanel Spacing="4" ToolTip.Tip="{Binding AirOptions, StringFormat={x:Static loc:BattleText.AirHelp}}">
+                <TextBlock Classes="resource" Text="{Binding AirOptions, StringFormat={x:Static loc:BattleText.Air}}"
+                           AutomationProperties.Name="{Binding AirOptions, StringFormat={x:Static loc:BattleText.AirHelp}}" />
                 <Border Classes="charge" Classes.filled="{Binding HasAirOption}" HorizontalAlignment="Left" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="4"
-                        ToolTip.Tip="{Binding FreeCancels, StringFormat='Free Cancel charges remaining: {0}'}">
-                <TextBlock Classes="resource" Text="{Binding FreeCancels, StringFormat='Free Cancel {0}'}"
-                           AutomationProperties.Name="{Binding FreeCancels, StringFormat='Free Cancel charges remaining: {0}'}" />
+                        ToolTip.Tip="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.CancelHelp}}">
+                <TextBlock Classes="resource" Text="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.Cancel}}"
+                           AutomationProperties.Name="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.CancelHelp}}" />
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <Border Classes="charge" Classes.filled="{Binding HasFreeCancel}" />
                     <Border Classes="charge" Classes.filled="{Binding HasSecondFreeCancel}" />
                 </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
-                <TextBlock Classes="resource" Text="Burst" />
+                <TextBlock Classes="resource" Text="{x:Static loc:BattleText.Burst}" />
                 <ProgressBar Theme="{StaticResource FighterMeter}" Height="8" Maximum="100"
                              Value="{Binding BurstPercent, Mode=OneWay}"
-                             AutomationProperties.Name="{Binding Name, StringFormat='{}{0} Burst'}"
-                             ToolTip.Tip="{Binding BurstPercent, StringFormat='Burst: {0}%'}" />
+                             AutomationProperties.Name="{Binding Name, StringFormat={x:Static loc:BattleText.BurstName}}"
+                             ToolTip.Tip="{Binding BurstPercent, StringFormat={x:Static loc:BattleText.BurstValue}}" />
             </StackPanel>
             <StackPanel Grid.Column="3" Spacing="4">
-                <TextBlock Classes="resource" Text="Super" />
+                <TextBlock Classes="resource" Text="{x:Static loc:BattleText.Super}" />
                 <ProgressBar Classes="super" Theme="{StaticResource FighterMeter}" Height="8" Maximum="100"
                              Value="{Binding SuperPercent, Mode=OneWay}"
-                             AutomationProperties.Name="{Binding Name, StringFormat='{}{0} Super'}"
-                             ToolTip.Tip="{Binding SuperPercent, StringFormat='Super: {0}%'}" />
+                             AutomationProperties.Name="{Binding Name, StringFormat={x:Static loc:BattleText.SuperName}}"
+                             ToolTip.Tip="{Binding SuperPercent, StringFormat={x:Static loc:BattleText.SuperValue}}" />
             </StackPanel>
         </Grid>
     </Grid>

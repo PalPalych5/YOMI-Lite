@@ -9,7 +9,7 @@
         x:DataType="vm:MainViewModel"
         x:CompileBindings="True"
         RequestedThemeVariant="Dark"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized"
         Width="1120" Height="760"
         MinWidth="800" MinHeight="600"
         Title="YOMI-Lite">

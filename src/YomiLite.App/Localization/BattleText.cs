@@ -1,0 +1,50 @@
+namespace YomiLite.App.Localization;
+
+public static class BattleText
+{
+    public const string DemoMatch = "ДЕМО-МАТЧ";
+    public const string ScenePreview = "Область боевой сцены";
+    public const string Turn = "Ход {0}";
+    public const string Frame = "Кадр {0}";
+    public const string PlayerOne = "Игрок 1";
+    public const string PlayerTwo = "Игрок 2";
+    public const string Movement = "Движение";
+    public const string System = "Система";
+    public const string Step = "Шаг";
+    public const string Wait = "Ожидание";
+    public const string StepDescription = "Сделать короткий шаг вперёд или назад относительно направления взгляда бойца.";
+    public const string WaitDescription = "Боец немного подождёт, не начиная новый приём. Матч при этом не останавливается.";
+    public const string Forward = "Вперёд";
+    public const string Backward = "Назад";
+    public const string Low = "Малая дистанция";
+    public const string Medium = "Средняя дистанция";
+    public const string High = "Большая дистанция";
+    public const string ClearStep = "Очистить направление и дистанцию";
+    public const string DemoFacing = "Дистанция · демо: боец смотрит вправо";
+    public const string DemoFacingLeft = "Дистанция · демо: боец смотрит влево";
+    public const string HandoffTo = "Передайте управление: {0}";
+    public const string AcceptHandoff = "Начать выбор";
+    public const string DemoWindowComplete = "Выборы собраны. Симуляция ещё не подключена.";
+    public const string Facing = "Относительно бойца";
+    public const string Intensity = "Интенсивность";
+    public const string LockIn = "Подтвердить";
+    public const string Locked = "Подтверждено";
+    public const string Ready = "Готово";
+    public const string ChooseAction = "Выберите действие";
+    public const string SetParameters = "Задайте параметры";
+    public const string NoAction = "Действие не выбрано";
+    public const string WaitParameters = "У ожидания нет параметров.";
+    public const string Reset = "Сброс демо";
+    public const string Health = "{0} / {1} ОЗ";
+    public const string HealthName = "Здоровье: {0}";
+    public const string Air = "Воздух {0}";
+    public const string AirHelp = "Осталось действий в воздухе: {0}";
+    public const string Cancel = "Отмена {0}";
+    public const string CancelHelp = "Осталось зарядов Free Cancel: {0}";
+    public const string Burst = "Burst";
+    public const string Super = "Super";
+    public const string BurstName = "Burst: {0}";
+    public const string SuperName = "Super: {0}";
+    public const string BurstValue = "Шкала Burst: {0}%";
+    public const string SuperValue = "Шкала Super: {0}%";
+}
