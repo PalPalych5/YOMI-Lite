@@ -1,0 +1,233 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YomiLite.App.ViewModels"
+             xmlns:views="using:YomiLite.App.Views"
+             x:Class="YomiLite.App.Views.BattleView"
+             x:DataType="vm:BattleViewModel"
+             x:CompileBindings="True"
+             FontFamily="fonts:Inter#Inter">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="HudSurface">#171E28</SolidColorBrush>
+        <SolidColorBrush x:Key="SceneSurface">#10151D</SolidColorBrush>
+        <SolidColorBrush x:Key="Divider">#343F50</SolidColorBrush>
+        <SolidColorBrush x:Key="MutedText">#A9B6C7</SolidColorBrush>
+        <SolidColorBrush x:Key="BlueFighter">#70B9FF</SolidColorBrush>
+        <SolidColorBrush x:Key="RedFighter">#FF818F</SolidColorBrush>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.caption">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource MutedText}" />
+        </Style>
+        <Style Selector="TextBlock.fighter">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ProgressBar.health">
+            <Setter Property="Height" Value="12" />
+            <Setter Property="MinHeight" Value="12" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{StaticResource Divider}" />
+        </Style>
+        <Style Selector="RadioButton.action">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Background" Value="#202936" />
+            <Setter Property="BorderBrush" Value="{StaticResource Divider}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalContentAlignment="Center"
+                                          VerticalContentAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.action:pointerover">
+            <Setter Property="Background" Value="#2A3748" />
+        </Style>
+        <Style Selector="RadioButton.action:checked">
+            <Setter Property="Background" Value="#283B50" />
+            <Setter Property="BorderBrush" Value="{StaticResource BlueFighter}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="RadioButton.action:focus-visible">
+            <Setter Property="BorderBrush" Value="White" />
+        </Style>
+        <Style Selector="RadioButton.action:disabled">
+            <Setter Property="Opacity" Value="0.62" />
+        </Style>
+        <Style Selector="ComboBox.parameter">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.lock-in">
+            <Setter Property="Background" Value="#215689" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+        <Style Selector="Button.lock-in:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#28669E" />
+        </Style>
+        <Style Selector="Button.lock-in:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1B4670" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto" Background="{StaticResource SceneSurface}">
+        <Border Grid.Row="0"
+                Background="{StaticResource HudSurface}"
+                BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1"
+                Padding="16,10">
+            <Grid ColumnDefinitions="*,156,*" ColumnSpacing="16">
+                <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto" RowSpacing="6"
+                      VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Classes="fighter" Foreground="{StaticResource BlueFighter}"
+                                   Text="{Binding BlueFighter.Name}" />
+                        <TextBlock Grid.Column="1" Classes="caption" VerticalAlignment="Center"
+                                   Text="{Binding BlueFighter.HealthText}" />
+                    </Grid>
+                    <ProgressBar Grid.Row="1" Classes="health"
+                                 Foreground="{StaticResource BlueFighter}"
+                                 Value="{Binding BlueFighter.Health, Mode=OneWay}"
+                                 Maximum="{Binding BlueFighter.MaxHealth}"
+                                 AutomationProperties.Name="Player 1 health" />
+                    <TextBlock Grid.Row="2" Classes="caption" TextWrapping="Wrap"
+                               Text="{Binding BlueFighter.ResourcesText}" />
+                </Grid>
+
+                <StackPanel Grid.Column="1" Spacing="3" HorizontalAlignment="Center">
+                    <TextBlock Classes="caption" Text="Demo match" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding Timer}" FontSize="26" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" AutomationProperties.Name="Match timer" />
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                        <TextBlock Classes="caption" Text="{Binding Turn, StringFormat='Turn {0}'}" />
+                        <TextBlock Classes="caption" Text="{Binding Frame, StringFormat='Frame {0}'}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Grid Grid.Column="2" RowDefinitions="Auto,Auto,Auto" RowSpacing="6"
+                      VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <TextBlock Classes="caption" VerticalAlignment="Center"
+                                   Text="{Binding RedFighter.HealthText}" />
+                        <TextBlock Grid.Column="1" Classes="fighter" HorizontalAlignment="Right"
+                                   Foreground="{StaticResource RedFighter}" Text="{Binding RedFighter.Name}" />
+                    </Grid>
+                    <ProgressBar Grid.Row="1" Classes="health" FlowDirection="RightToLeft"
+                                 Foreground="{StaticResource RedFighter}"
+                                 Value="{Binding RedFighter.Health, Mode=OneWay}"
+                                 Maximum="{Binding RedFighter.MaxHealth}"
+                                 AutomationProperties.Name="Player 2 health" />
+                    <TextBlock Grid.Row="2" Classes="caption" TextAlignment="Right" TextWrapping="Wrap"
+                               Text="{Binding RedFighter.ResourcesText}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <ContentControl Grid.Row="1" x:Name="BattleSceneHost"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <TextBlock Classes="caption" Text="Battle scene placeholder"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </ContentControl>
+
+        <Border Grid.Row="2" Background="{StaticResource HudSurface}"
+                BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0"
+                Padding="16,12">
+            <Grid ColumnDefinitions="*,*,160" ColumnSpacing="16" Height="116">
+                <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="6">
+                    <TextBlock Text="Actions" FontWeight="SemiBold" />
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto" IsEnabled="{Binding CanEdit}">
+                        <ItemsControl ItemsSource="{Binding ActionGroups}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ActionGroup">
+                                    <StackPanel Margin="0,0,12,4" Spacing="4">
+                                        <TextBlock Classes="caption" Text="{Binding Name}" />
+                                        <ItemsControl ItemsSource="{Binding Options}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ActionOption">
+                                                    <RadioButton Classes="action" Margin="0,0,4,0"
+                                                                 GroupName="BattleAction"
+                                                                 Content="{Binding Name}"
+                                                                 IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                 Command="{Binding $parent[views:BattleView].((vm:BattleViewModel)DataContext).SelectActionCommand}"
+                                                                 CommandParameter="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+
+                <Border Grid.Column="1" BorderBrush="{StaticResource Divider}"
+                        BorderThickness="1,0,0,0" Padding="16,0,0,0">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                        <TextBlock Text="Parameters" FontWeight="SemiBold" />
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto" IsEnabled="{Binding CanEdit}">
+                            <Grid>
+                                <TextBlock Classes="caption" Text="{Binding ParameterHint}"
+                                           IsVisible="{Binding !ShowParameters}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding ShowParameters}">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="caption" Text="Direction" />
+                                        <ComboBox Classes="parameter" AutomationProperties.Name="Direction"
+                                                  PlaceholderText="Select"
+                                                  ItemsSource="{Binding Directions}"
+                                                  SelectedItem="{Binding SelectedDirection, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock Classes="caption" Text="Intensity" />
+                                        <ComboBox Classes="parameter" AutomationProperties.Name="Intensity"
+                                                  PlaceholderText="Select"
+                                                  ItemsSource="{Binding Intensities}"
+                                                  SelectedItem="{Binding SelectedIntensity, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="3">
+                    <TextBlock Text="{Binding CurrentPlayer}" Foreground="{StaticResource BlueFighter}"
+                               FontWeight="SemiBold" />
+                    <TextBlock Grid.Row="1" Classes="caption" Text="{Binding DecisionStatus}" />
+                    <Button Grid.Row="2" Classes="lock-in" Content="Lock In"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                            Command="{Binding LockInCommand}" />
+                    <Button Grid.Row="3" Content="Reset demo" HorizontalAlignment="Right"
+                            Padding="8,3" Command="{Binding ResetDemoCommand}" />
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
