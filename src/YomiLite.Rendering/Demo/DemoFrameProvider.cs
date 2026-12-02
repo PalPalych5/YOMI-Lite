@@ -11,7 +11,7 @@ namespace YomiLite.Rendering.Demo;
 public static class DemoFrameProvider
 {
     public const int FramesPerSecond = 60;
-    public const int FrameCount = 240;
+    public const int FrameCount = 360;
 
     // Демонстрационная асимметричная арена.
     // Используется для проверки преобразования координат.
@@ -19,6 +19,7 @@ public static class DemoFrameProvider
     private const double WorldRight = 8;
     private const double WorldFloorY = 2;
     private const double ArenaHeight = 6;
+
 
     public static RenderFrame GetFrame(int frameIndex)
     {
@@ -37,23 +38,32 @@ public static class DemoFrameProvider
         int facing1 = 1;
         int facing2 = -1;
 
+        FighterPoseKind pose1 = FighterPoseKind.Idle;
+        FighterPoseKind pose2 = FighterPoseKind.Idle;
+
         if (frameIndex < 60)
         {
-            // Демонстрационное сближение.
+            // Сближение.
             double t = frameIndex / 60.0;
 
             x1 = -3 + 1.5 * t;
             x2 = 3 - 1.5 * t;
+
+            pose1 = FighterPoseKind.Move;
+            pose2 = FighterPoseKind.Move;
         }
         else if (frameIndex < 120)
         {
-            // Демонстрационное движение по вертикали.
+            // Прыжок первого бойца.
             double t = (frameIndex - 60) / 60.0;
 
             x1 = -1.5;
             x2 = 1.5;
 
             y1 = 2 * Math.Sin(Math.PI * t);
+
+            pose1 = FighterPoseKind.Jump;
+            pose2 = FighterPoseKind.Idle;
         }
         else if (frameIndex < 180)
         {
@@ -65,6 +75,19 @@ public static class DemoFrameProvider
 
             facing1 = -1;
             facing2 = 1;
+
+            pose1 = FighterPoseKind.Move;
+            pose2 = FighterPoseKind.Move;
+        }
+        else if (frameIndex < 240)
+        {
+            pose1 = FighterPoseKind.Attack;
+            pose2 = FighterPoseKind.Block;
+        }
+        else if (frameIndex < 300)
+        {
+            pose1 = FighterPoseKind.Idle;
+            pose2 = FighterPoseKind.Hitstun;
         }
 
         return new RenderFrame(
@@ -76,10 +99,13 @@ public static class DemoFrameProvider
             Player1: new RenderFighter(
                 x1,
                 y1 + WorldFloorY,
-                facing1),
+                facing1,
+                pose1),
             Player2: new RenderFighter(
                 x2,
                 y2 + WorldFloorY,
-                facing2));
+                facing2,
+                pose2));
     }
+
 }
