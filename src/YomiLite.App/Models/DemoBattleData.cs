@@ -14,13 +14,14 @@ internal static class DemoBattleData
     public static FighterHudDisplay BlueFighter { get; } = new(CurrentPlayer, 100, 100, 100, 0, 1, 2);
     public static FighterHudDisplay RedFighter { get; } = new("Player 2", 100, 100, 100, 0, 1, 2);
 
-    public static IReadOnlyList<string> Directions { get; } = Array.AsReadOnly(new[] { "Forward", "Backward" });
+    public static IReadOnlyList<DirectionOption> Directions { get; } =
+        Array.AsReadOnly(new DirectionOption[] { new("Forward", "↑"), new("Backward", "↓") });
     public static IReadOnlyList<string> Intensities { get; } = Array.AsReadOnly(new[] { "Low", "Medium", "High" });
 
     public static IReadOnlyList<ActionGroup> CreateActionGroups() =>
     [
-        new("Movement", [new("Step", requiresParameters: true)]),
-        new("System", [new("Wait", requiresParameters: false)])
+        new("Movement", [new("Step", requiresParameters: true, "»")]),
+        new("System", [new("Wait", requiresParameters: false, "Ⅱ")])
     ];
 }
 
@@ -28,5 +29,7 @@ public sealed record FighterHudDisplay(
     string Name, int Health, int MaxHealth, int BurstPercent, int SuperPercent, int AirOptions, int FreeCancels)
 {
     public string HealthText => $"{Health} / {MaxHealth} HP";
-    public string ResourcesText => $"Burst {BurstPercent}%  ·  Super {SuperPercent}%  ·  Air {AirOptions}  ·  Free Cancel {FreeCancels}";
+    public bool HasAirOption => AirOptions > 0;
+    public bool HasFreeCancel => FreeCancels > 0;
+    public bool HasSecondFreeCancel => FreeCancels > 1;
 }

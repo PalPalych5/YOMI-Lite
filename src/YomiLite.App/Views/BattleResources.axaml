@@ -1,0 +1,165 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Battlefield">#0B0F14</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleSurface">#11161E</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleSecondarySurface">#171E28</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleInteractiveSurface">#202A37</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleBorder">#303B49</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleText">#E5EEF8</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleSecondaryText">#9FB0C5</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleMutedText">#73839A</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePlayerOne">#5AA9FF</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePlayerOneMuted">#2E6FB3</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePlayerTwo">#FF7A8A</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePlayerTwoMuted">#B85463</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleReady">#E3B341</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleSuccess">#3FB950</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleSelectedSurface">#1A3149</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleReadyHover">#F1C55D</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleReadyPressed">#C49326</SolidColorBrush>
+
+    <ControlTheme x:Key="BattleActionTile" TargetType="RadioButton">
+        <Setter Property="Background" Value="{StaticResource BattleSecondarySurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BattleBorder}" />
+        <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+        <Setter Property="MinWidth" Value="72" />
+        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="1" CornerRadius="2"
+                                  Padding="{TemplateBinding Padding}"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  HorizontalContentAlignment="Center"
+                                  VerticalContentAlignment="Center" />
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{StaticResource BattleInteractiveSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BattleMutedText}" />
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Background" Value="{StaticResource BattleSurface}" />
+        </Style>
+        <Style Selector="^:checked">
+            <Setter Property="Background" Value="{StaticResource BattleSelectedSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BattlePlayerOne}" />
+        </Style>
+        <Style Selector="^:focus-visible">
+            <Setter Property="BorderBrush" Value="{StaticResource BattleText}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.60" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="BattleSegment" TargetType="ListBoxItem">
+        <Setter Property="Background" Value="{StaticResource BattleSecondarySurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BattleBorder}" />
+        <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="1" CornerRadius="2"
+                                  Padding="{TemplateBinding Padding}"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  HorizontalContentAlignment="Center"
+                                  VerticalContentAlignment="Center" />
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{StaticResource BattleInteractiveSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BattleMutedText}" />
+        </Style>
+        <Style Selector="^:selected">
+            <Setter Property="Background" Value="{StaticResource BattleSelectedSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BattlePlayerOne}" />
+        </Style>
+        <Style Selector="^:focus-visible">
+            <Setter Property="BorderBrush" Value="{StaticResource BattleText}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.60" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="BattleSegmentGroup" TargetType="ListBox">
+        <Setter Property="ItemContainerTheme" Value="{StaticResource BattleSegment}" />
+        <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4" />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"
+                                KeyboardNavigation.TabNavigation="Once" />
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="BattleButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource BattleSecondarySurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BattleBorder}" />
+        <Setter Property="Foreground" Value="{StaticResource BattleSecondaryText}" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="1" CornerRadius="2"
+                                  Padding="{TemplateBinding Padding}"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  HorizontalContentAlignment="Center"
+                                  VerticalContentAlignment="Center" />
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{StaticResource BattleInteractiveSurface}" />
+            <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Background" Value="{StaticResource BattleSurface}" />
+        </Style>
+        <Style Selector="^:focus-visible">
+            <Setter Property="BorderBrush" Value="{StaticResource BattleText}" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="BattleLockIn" TargetType="Button" BasedOn="{StaticResource BattleButton}">
+        <Setter Property="Background" Value="{StaticResource BattleReady}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BattleReady}" />
+        <Setter Property="Foreground" Value="{StaticResource Battlefield}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="MinHeight" Value="34" />
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{StaticResource BattleReadyHover}" />
+            <Setter Property="Foreground" Value="{StaticResource Battlefield}" />
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Background" Value="{StaticResource BattleReadyPressed}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Background" Value="{StaticResource BattleInteractiveSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BattleBorder}" />
+            <Setter Property="Foreground" Value="{StaticResource BattleMutedText}" />
+        </Style>
+        <Style Selector="^:disabled.confirmed">
+            <Setter Property="Background" Value="{StaticResource BattleSecondarySurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BattleSuccess}" />
+            <Setter Property="Foreground" Value="{StaticResource BattleSuccess}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>
