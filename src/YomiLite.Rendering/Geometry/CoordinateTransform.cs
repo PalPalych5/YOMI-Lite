@@ -3,20 +3,24 @@ using Avalonia;
 
 namespace YomiLite.Rendering.Geometry;
 
-// Преобразование игровых координат в экранные.
-//
-// Временные допущения:
-// - начало координат находится в центре арены на уровне земли;
-// - ось X направлена вправо;
-// - ось Y направлена вверх.
-//
-// TODO: Согласовать систему координат с контрактами Core.
-// Компонент не изменяет физическое состояние игрового мира.
+/// <summary>
+/// Преобразование мировых координат в экранные.
+/// Все входные координаты выражены в игровых единицах.
+/// </summary>
 public readonly struct CoordinateTransform
 {
-    public double ArenaWidth { get; }
+    // Мировые параметры арены.
+    public double WorldLeft { get; }
+    public double WorldRight { get; }
+    public double WorldFloorY { get; }
+
+    // Высота видимой области, а не физическая граница.
     public double ArenaHeight { get; }
 
+    public double ArenaWidth => WorldRight - WorldLeft;
+    public double WorldTop => WorldFloorY + ArenaHeight;
+
+    // Экранные параметры.
     public double Scale { get; }
     public double Left { get; }
     public double Top { get; }
@@ -24,7 +28,8 @@ public readonly struct CoordinateTransform
     public double Right => Left + ArenaWidth * Scale;
     public double GroundY => Top + ArenaHeight * Scale;
 
-    public bool IsValid => Scale > 0;
+    public bool IsValid =>
+        double.IsFinite(Scale) && Scale > 0;
 
     public Rect ArenaBounds => new(
         Left,
@@ -32,47 +37,85 @@ public readonly struct CoordinateTransform
         ArenaWidth * Scale,
         ArenaHeight * Scale);
 
+    // Совместимость с существующим демонстрационным режимом.
     public CoordinateTransform(
         Size viewport,
         double arenaWidth,
         double arenaHeight,
         double padding = 24)
+        : this(
+            viewport,
+            -arenaWidth / 2,
+            arenaWidth / 2,
+            0,
+            arenaHeight,
+            padding)
     {
-        ArenaWidth = arenaWidth;
-        ArenaHeight = arenaHeight;
+    }
+
+    // Основной конструктор с произвольными границами.
+    public CoordinateTransform(
+        Size viewport,
+        double worldLeft,
+        double worldRight,
+        double worldFloorY,
+        double visibleHeight,
+        double padding = 24)
+    {
+        WorldLeft = worldLeft;
+        WorldRight = worldRight;
+        WorldFloorY = worldFloorY;
+        ArenaHeight = visibleHeight;
 
         Scale = 0;
         Left = 0;
         Top = 0;
 
-        double availableWidth = viewport.Width - 2 * padding;
-        double availableHeight = viewport.Height - 2 * padding;
+        double width = worldRight - worldLeft;
 
-        if (availableWidth <= 0 ||
-            availableHeight <= 0 ||
-            arenaWidth <= 0 ||
-            arenaHeight <= 0)
+        double availableWidth =
+            viewport.Width - 2 * padding;
+
+        double availableHeight =
+            viewport.Height - 2 * padding;
+
+        if (!double.IsFinite(worldLeft) ||
+            !double.IsFinite(worldRight) ||
+            !double.IsFinite(worldFloorY) ||
+            !double.IsFinite(width) ||
+            !double.IsFinite(visibleHeight) ||
+            !double.IsFinite(worldFloorY + visibleHeight) ||
+            !double.IsFinite(availableWidth) ||
+            !double.IsFinite(availableHeight) ||
+            !double.IsFinite(padding) ||
+            padding < 0 ||
+            width <= 0 ||
+            visibleHeight <= 0 ||
+            availableWidth <= 0 ||
+            availableHeight <= 0)
         {
             return;
         }
 
         Scale = Math.Min(
-            availableWidth / arenaWidth,
-            availableHeight / arenaHeight);
+            availableWidth / width,
+            availableHeight / visibleHeight);
 
-        Left = (viewport.Width - arenaWidth * Scale) / 2;
-        Top = (viewport.Height - arenaHeight * Scale) / 2;
+        Left = (viewport.Width - width * Scale) / 2;
+
+        Top = (viewport.Height -
+            visibleHeight * Scale) / 2;
     }
 
-    // Игровые координаты -> экранные координаты.
+    // Мировые координаты -> экранные.
     public Point ToScreen(double x, double y)
     {
         return new Point(
-            Left + (x + ArenaWidth / 2) * Scale,
-            GroundY - y * Scale);
+            Left + (x - WorldLeft) * Scale,
+            GroundY - (y - WorldFloorY) * Scale);
     }
 
-    // Экранные координаты -> игровые координаты.
+    // Экранные координаты -> мировые.
     public Point ToWorld(Point point)
     {
         if (!IsValid)
@@ -80,11 +123,10 @@ public readonly struct CoordinateTransform
                 "Coordinate transform is not valid.");
 
         return new Point(
-            (point.X - Left) / Scale - ArenaWidth / 2,
-            (GroundY - point.Y) / Scale);
+            WorldLeft + (point.X - Left) / Scale,
+            WorldFloorY + (GroundY - point.Y) / Scale);
     }
 
-    // Преобразование длины из игровых единиц.
     public double ToScreenLength(double length)
     {
         return length * Scale;

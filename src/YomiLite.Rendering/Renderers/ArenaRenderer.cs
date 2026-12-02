@@ -46,31 +46,39 @@ public static class ArenaRenderer
         DrawGround(context, in transform);
     }
 
+
     private static void DrawGrid(
         DrawingContext context,
         in CoordinateTransform transform)
     {
-        double halfWidth = transform.ArenaWidth / 2;
+        double left = transform.WorldLeft;
+        double right = transform.WorldRight;
 
-        int minX = (int)Math.Ceiling(-halfWidth);
-        int maxX = (int)Math.Floor(halfWidth);
+        double floor = transform.WorldFloorY;
+        double top = transform.WorldTop;
+
+        int minX = (int)Math.Ceiling(left);
+        int maxX = (int)Math.Floor(right);
+
+        int minY = (int)Math.Ceiling(floor);
+        int maxY = (int)Math.Floor(top);
 
         // Вертикальные линии.
         for (int x = minX; x <= maxX; x++)
         {
             context.DrawLine(
                 GridPen,
-                transform.ToScreen(x, 0),
-                transform.ToScreen(x, transform.ArenaHeight));
+                transform.ToScreen(x, floor),
+                transform.ToScreen(x, top));
         }
 
         // Горизонтальные линии.
-        for (int y = 0; y <= transform.ArenaHeight; y++)
+        for (int y = minY; y <= maxY; y++)
         {
             context.DrawLine(
                 GridPen,
-                transform.ToScreen(-halfWidth, y),
-                transform.ToScreen(halfWidth, y));
+                transform.ToScreen(left, y),
+                transform.ToScreen(right, y));
         }
     }
 
@@ -78,11 +86,13 @@ public static class ArenaRenderer
         DrawingContext context,
         in CoordinateTransform transform)
     {
-        double halfWidth = transform.ArenaWidth / 2;
-
         context.DrawLine(
             GroundPen,
-            transform.ToScreen(-halfWidth, 0),
-            transform.ToScreen(halfWidth, 0));
+            transform.ToScreen(
+                transform.WorldLeft,
+                transform.WorldFloorY),
+            transform.ToScreen(
+                transform.WorldRight,
+                transform.WorldFloorY));
     }
 }

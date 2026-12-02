@@ -26,7 +26,9 @@ internal sealed class FighterLayer : Control
         // Проверяем только параметры,
         // влияющие на текущее изображение.
         bool changed =
-            _frame.ArenaWidth != frame.ArenaWidth ||
+            _frame.WorldLeft != frame.WorldLeft ||
+            _frame.WorldRight != frame.WorldRight ||
+            _frame.WorldFloorY != frame.WorldFloorY ||
             _frame.ArenaHeight != frame.ArenaHeight ||
             _frame.Player1 != frame.Player1 ||
             _frame.Player2 != frame.Player2;
@@ -49,10 +51,12 @@ internal sealed class FighterLayer : Control
         base.Render(context);
 
         var transform = new CoordinateTransform(
-            Bounds.Size,
-            _frame.ArenaWidth,
-            _frame.ArenaHeight,
-            _padding);
+                            Bounds.Size,
+                            _frame.WorldLeft,
+                            _frame.WorldRight,
+                            _frame.WorldFloorY,
+                            _frame.ArenaHeight,
+                            _padding);
 
         if (!transform.IsValid)
             return;

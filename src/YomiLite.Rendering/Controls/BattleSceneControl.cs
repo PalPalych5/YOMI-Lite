@@ -19,6 +19,7 @@ public class BattleSceneControl : Grid
     private readonly EffectsLayer _effectsLayer =
         new();
 
+
     // Временное демонстрационное состояние.
     // TODO: Подключить данные из Core.FrameSnapshot.
     public static readonly StyledProperty<RenderFrame> FrameProperty =
@@ -26,10 +27,12 @@ public class BattleSceneControl : Grid
             nameof(Frame),
             defaultValue: new RenderFrame(
                 FrameIndex: 0,
-                ArenaWidth: 20,
-                ArenaHeight: 10,
-                Player1: new RenderFighter(-3, 0, 1),
-                Player2: new RenderFighter(3, 0, -1)));
+                WorldLeft: -6,
+                WorldRight: 6,
+                WorldFloorY: 0,
+                ArenaHeight: 6,
+                Player1: new RenderFighter(-1.5, 0, 1),
+                Player2: new RenderFighter(1.5, 0, -1)));
 
     public RenderFrame Frame
     {
@@ -64,7 +67,9 @@ public class BattleSceneControl : Grid
     private void UpdateLayers(in RenderFrame frame)
     {
         _arenaLayer.UpdateArena(
-            frame.ArenaWidth,
+            frame.WorldLeft,
+            frame.WorldRight,
+            frame.WorldFloorY,
             frame.ArenaHeight);
 
         _fighterLayer.UpdateFrame(in frame);

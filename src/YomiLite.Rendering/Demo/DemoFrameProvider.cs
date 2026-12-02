@@ -13,8 +13,12 @@ public static class DemoFrameProvider
     public const int FramesPerSecond = 60;
     public const int FrameCount = 240;
 
-    private const double ArenaWidth = 20;
-    private const double ArenaHeight = 10;
+    // Демонстрационная асимметричная арена.
+    // Используется для проверки преобразования координат.
+    private const double WorldLeft = -4;
+    private const double WorldRight = 8;
+    private const double WorldFloorY = 2;
+    private const double ArenaHeight = 6;
 
     public static RenderFrame GetFrame(int frameIndex)
     {
@@ -65,9 +69,17 @@ public static class DemoFrameProvider
 
         return new RenderFrame(
             FrameIndex: frameIndex,
-            ArenaWidth: ArenaWidth,
+            WorldLeft: WorldLeft,
+            WorldRight: WorldRight,
+            WorldFloorY: WorldFloorY,
             ArenaHeight: ArenaHeight,
-            Player1: new RenderFighter(x1, y1, facing1),
-            Player2: new RenderFighter(x2, y2, facing2));
+            Player1: new RenderFighter(
+                x1,
+                y1 + WorldFloorY,
+                facing1),
+            Player2: new RenderFighter(
+                x2,
+                y2 + WorldFloorY,
+                facing2));
     }
 }

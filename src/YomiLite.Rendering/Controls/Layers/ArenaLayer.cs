@@ -10,7 +10,9 @@ internal sealed class ArenaLayer : Control
 {
     private readonly double _padding;
 
-    private double _arenaWidth;
+    private double _worldLeft;
+    private double _worldRight;
+    private double _worldFloorY;
     private double _arenaHeight;
 
     public ArenaLayer(double padding)
@@ -19,18 +21,25 @@ internal sealed class ArenaLayer : Control
         IsHitTestVisible = false;
     }
 
-    public void UpdateArena(double width, double height)
+    public void UpdateArena(
+        double worldLeft,
+        double worldRight,
+        double worldFloorY,
+        double arenaHeight)
     {
-        // Если параметры арены не изменились,
-        // повторная отрисовка не требуется.
-        if (_arenaWidth == width &&
-            _arenaHeight == height)
+        // Не перерисовываем неизменившуюся арену.
+        if (_worldLeft == worldLeft &&
+            _worldRight == worldRight &&
+            _worldFloorY == worldFloorY &&
+            _arenaHeight == arenaHeight)
         {
             return;
         }
 
-        _arenaWidth = width;
-        _arenaHeight = height;
+        _worldLeft = worldLeft;
+        _worldRight = worldRight;
+        _worldFloorY = worldFloorY;
+        _arenaHeight = arenaHeight;
 
         InvalidateVisual();
     }
@@ -48,7 +57,9 @@ internal sealed class ArenaLayer : Control
 
         var transform = new CoordinateTransform(
             Bounds.Size,
-            _arenaWidth,
+            _worldLeft,
+            _worldRight,
+            _worldFloorY,
             _arenaHeight,
             _padding);
 
