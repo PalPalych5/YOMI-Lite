@@ -66,7 +66,7 @@ namespace YomiLite.Core
 
    public static class SnapshotMapper
    {
-      private static readonly IntRect DefaultStandingHurtbox = new(-250, 0, 500, 1800);
+      private static readonly IntRect DefaultStandingHurtbox = new(-250, 0, 700, 2000); // Марк попросил
 
       public static FrameSnapshot CreateSnapshot(
           GameState state,
