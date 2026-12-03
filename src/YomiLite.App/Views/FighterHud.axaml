@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:YomiLite.App.Localization"
              xmlns:models="using:YomiLite.App.Models"
+             xmlns:vm="using:YomiLite.App.ViewModels"
              xmlns:views="using:YomiLite.App.Views"
              x:Class="YomiLite.App.Views.FighterHud"
              x:DataType="models:FighterHudDisplay"
@@ -34,16 +35,32 @@
         <Style Selector="views|FighterHud.player-two ProgressBar.health /template/ Border#PART_Indicator">
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
+        <Style Selector="RadioButton.burst-command">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="views|FighterHud.active RadioButton.burst-command">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid.resources">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="views|FighterHud.player-two Grid.resources">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
         <Style Selector="ProgressBar.health">
-            <Setter Property="Height" Value="15" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Foreground" Value="#397E9D" />
+        </Style>
+        <Style Selector="views|FighterHud.player-two ProgressBar.health">
+            <Setter Property="Foreground" Value="#AC5369" />
         </Style>
         <Style Selector="ProgressBar.burst">
-            <Setter Property="Height" Value="8" />
+            <Setter Property="Height" Value="6" />
             <Setter Property="Margin" Value="0,0,2,0" />
         </Style>
         <Style Selector="ProgressBar.super">
-            <Setter Property="Height" Value="3" />
-            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Height" Value="5" />
+            <Setter Property="Margin" Value="0,0" />
         </Style>
         <Style Selector="TextBlock.active-mark">
             <Setter Property="IsVisible" Value="False" />
@@ -58,24 +75,28 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
-        <Grid Classes="mirror" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+        <Grid Classes="mirror" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold" FlowDirection="LeftToRight" />
             <TextBlock Grid.Column="1" Classes="active-mark"
                        Text="{x:Static loc:BattleText.ActiveFighter}"
                        VerticalAlignment="Center" HorizontalAlignment="Left" FontWeight="SemiBold"
                        FontSize="11" FlowDirection="LeftToRight" />
-            <TextBlock Grid.Column="2" Text="{Binding HealthText}" FontSize="13" FontFeatures="tnum"
-                       Foreground="{DynamicResource BattleText}"
-                       VerticalAlignment="Center" FlowDirection="LeftToRight" />
         </Grid>
 
-        <ProgressBar Grid.Row="1" Classes="health" Theme="{StaticResource FighterMeter}"
-                     Value="{Binding Health, Mode=OneWay}" Maximum="{Binding MaxHealth, Mode=OneWay}"
-                     AutomationProperties.Name="{Binding Name, StringFormat={x:Static loc:BattleText.HealthName}}" />
+        <Grid Grid.Row="1" ToolTip.Tip="{Binding HealthText, StringFormat={x:Static loc:BattleText.HealthHelp}}">
+            <ProgressBar Classes="health" Theme="{StaticResource FighterMeter}"
+                         Value="{Binding Health, Mode=OneWay}" Maximum="{Binding MaxHealth, Mode=OneWay}"
+                         AutomationProperties.Name="{Binding Name, StringFormat={x:Static loc:BattleText.HealthName}}" />
+            <Grid Classes="mirror">
+                <TextBlock Text="{Binding HealthText}" FontSize="12" FontWeight="SemiBold" FontFeatures="tnum"
+                           Foreground="{DynamicResource BattleText}" Margin="7,0" HorizontalAlignment="Right"
+                           FlowDirection="LeftToRight" VerticalAlignment="Center" IsHitTestVisible="False" />
+            </Grid>
+        </Grid>
 
-        <Grid Grid.Row="2" Classes="mirror" ColumnDefinitions="Auto,Auto,*,*" ColumnSpacing="12">
-            <StackPanel Spacing="4" ToolTip.Tip="{Binding AirOptions, StringFormat={x:Static loc:BattleText.AirHelp}}">
+        <Grid Grid.Row="2" Classes="mirror resources" ColumnDefinitions="99,66,Auto,Auto" ColumnSpacing="10">
+            <StackPanel Grid.Column="3" Spacing="4" ToolTip.Tip="{Binding AirOptions, StringFormat={x:Static loc:BattleText.AirHelp}}">
                 <TextBlock Classes="resource" Text="{Binding AirOptions, StringFormat={x:Static loc:BattleText.Air}}"
                            AutomationProperties.Name="{Binding AirOptions, StringFormat={x:Static loc:BattleText.AirHelp}}" />
                 <ItemsControl ItemsSource="{Binding AirCharges}" HorizontalAlignment="Left">
@@ -89,7 +110,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="4"
+            <StackPanel Grid.Column="2" Spacing="4"
                         ToolTip.Tip="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.CancelHelp}}">
                 <TextBlock Classes="resource" Text="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.Cancel}}"
                            AutomationProperties.Name="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.CancelHelp}}" />
@@ -104,26 +125,38 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <StackPanel Grid.Column="2" Spacing="4"
-                        ToolTip.Tip="{Binding BurstPercent, StringFormat={x:Static loc:BattleText.BurstValue}}">
-                <TextBlock Classes="resource" FontFeatures="tnum"
-                           Text="{Binding BurstPercent, StringFormat='Burst {0}%'}"
-                           AutomationProperties.Name="{Binding BurstPercent, StringFormat={x:Static loc:BattleText.BurstValue}}" />
-                <ItemsControl ItemsSource="{Binding BurstSegments}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:CompileBindings="False">
-                            <ProgressBar Classes="burst" Theme="{StaticResource FighterMeter}" Maximum="25"
-                                         Value="{Binding Mode=OneWay}" AutomationProperties.AccessibilityView="Raw" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-            <StackPanel Grid.Column="3" Spacing="4"
+            <Grid ColumnDefinitions="66,30" ColumnSpacing="3">
+                <StackPanel Spacing="3" Background="Transparent"
+                            ToolTip.Tip="{Binding BurstPercent, StringFormat={x:Static loc:BattleText.BurstValue}}">
+                    <TextBlock Classes="resource" Text="{Binding BurstPercent, StringFormat='Burst {0}%'}"
+                               AutomationProperties.Name="{Binding BurstPercent, StringFormat={x:Static loc:BattleText.BurstName}}" />
+                    <ItemsControl ItemsSource="{Binding BurstSegments}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False">
+                                <ProgressBar Classes="burst" Theme="{StaticResource FighterMeter}" Maximum="25"
+                                             Value="{Binding Mode=OneWay}" AutomationProperties.AccessibilityView="Raw" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <RadioButton Grid.Column="1" Classes="burst-command" Theme="{StaticResource BattleCompactAction}"
+                             Width="30" Height="28" VerticalAlignment="Center"
+                             Command="{Binding $parent[views:BattleView].((vm:BattleViewModel)DataContext).SelectActionCommand}"
+                             CommandParameter="{Binding $parent[views:BattleView].((vm:BattleViewModel)DataContext).Burst}"
+                             IsChecked="{Binding $parent[views:BattleView].((vm:BattleViewModel)DataContext).Burst.IsSelected, Mode=OneWay}"
+                             AutomationProperties.Name="Burst" ToolTip.Placement="Bottom"
+                             ToolTip.Tip="{Binding $parent[views:BattleView].((vm:BattleViewModel)DataContext).Burst.Tooltip}">
+                    <Panel Width="26" Height="24">
+                        <PathIcon Width="15" Height="15" Data="{StaticResource BattleBurstMark}" />
+                    </Panel>
+                </RadioButton>
+            </Grid>
+            <StackPanel Grid.Column="1" Spacing="3"
                         ToolTip.Tip="{Binding SuperPercent, StringFormat={x:Static loc:BattleText.SuperValue}}">
-                <TextBlock Classes="resource" FontFeatures="tnum" Text="{Binding SuperPercent, StringFormat='Super {0}%'}" />
+                <TextBlock Classes="resource" FontFeatures="tnum" Text="{Binding SuperPercent, StringFormat='Супер {0}%'}" />
                 <ProgressBar Classes="super" Theme="{StaticResource FighterMeter}" Maximum="100"
                              Value="{Binding SuperPercent, Mode=OneWay}"
                              AutomationProperties.Name="{Binding SuperPercent, StringFormat={x:Static loc:BattleText.SuperValue}}" />
