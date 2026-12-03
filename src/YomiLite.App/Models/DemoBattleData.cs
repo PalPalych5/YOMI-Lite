@@ -30,25 +30,15 @@ internal static class DemoBattleData
 
         return Array.AsReadOnly(new MovementPosition[]
         {
-            new(left, Intensities[2]),
-            new(left, Intensities[1]),
-            new(left, Intensities[0]),
+            new(left, Intensities[2], PointsLeft: true),
+            new(left, Intensities[1], PointsLeft: true),
+            new(left, Intensities[0], PointsLeft: true),
             new(null, null),
             new(right, Intensities[0]),
             new(right, Intensities[1]),
             new(right, Intensities[2])
         });
     }
-
-    public static IReadOnlyList<ActionGroup> CreateActionGroups() =>
-    [
-        new(BattleText.Movement,
-        [
-            new("step", BattleText.Step, usesMovementParameters: true, "step", BattleText.StepDescription),
-            new("wait", BattleText.Wait, usesMovementParameters: false, "wait", BattleText.WaitDescription,
-                parameterHint: BattleText.WaitParameters)
-        ])
-    ];
 }
 
 internal sealed record DemoParticipant(string Name, bool FacesRight);

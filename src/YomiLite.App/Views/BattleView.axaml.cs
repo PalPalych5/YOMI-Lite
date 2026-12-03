@@ -14,34 +14,117 @@ namespace YomiLite.App.Views;
 
 public partial class BattleView : UserControl
 {
+    private bool _confirmOnSpaceRelease;
+    private IPointer? _movementPointer;
+
     public BattleView()
     {
         InitializeComponent();
+        MovementAxis.AddHandler(PointerPressedEvent, BeginMovementDrag, RoutingStrategies.Tunnel);
+        MovementAxis.AddHandler(PointerMovedEvent, DragMovement, RoutingStrategies.Tunnel);
+        MovementAxis.AddHandler(PointerReleasedEvent, EndMovementDrag, RoutingStrategies.Tunnel);
+        MovementAxis.PointerCaptureLost += (_, e) =>
+        {
+            if (_movementPointer == e.Pointer) _movementPointer = null;
+        };
         SizeChanged += (_, args) => UpdateLayoutForWidth(args.NewSize.Width);
+        LostFocus += (_, args) =>
+        {
+            if (ReferenceEquals(args.Source, this))
+                _confirmOnSpaceRelease = false;
+        };
     }
 
-    public bool? CompactDesignLayout { get; set; }
 
     private void UpdateLayoutForWidth(double width)
     {
         if (width <= 0) return;
 
-        var designer = DataContext is BattleViewModel { IsDesigner: true };
-        var compact = designer && (CompactDesignLayout ?? width < 1480);
-        DecisionDeck.MinHeight = designer ? 96 : 90;
-        ActionLayout.MaxWidth = Math.Max(0, width - 32);
-        var available = width - 32;
-        ActionTray.MaxWidth = compact ? Math.Min(1160, available) :
-            Math.Max(146, Math.Min(1160, available - 525));
-        ActionTray.MaxHeight = compact ? 164 : 144;
-        Grid.SetColumnSpan(ActionTray, compact ? 3 : 1);
-        Grid.SetColumn(ParameterPanel, compact ? 0 : 1);
-        Grid.SetRow(ParameterPanel, compact ? 1 : 0);
-        Grid.SetColumn(ConfirmationPanel, compact ? 1 : 2);
-        Grid.SetRow(ConfirmationPanel, compact ? 1 : 0);
+        Classes.Set("wide", width >= 1500);
+        Classes.Set("compact", width < 1000);
+        ActionLayout.Width = Math.Min(width >= 1500 ? 1356 : 1170, Math.Max(0, width - 32));
     }
 
-    private void OnScenarioChanged(object? sender, SelectionChangedEventArgs args) => CloseTooltips();
+    private void OnCatalogSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (e.NewSize.Height > 0)
+        {
+            DecisionDeck.MinHeight = e.NewSize.Height;
+        }
+    }
+
+    private void OnDiChoice(object? sender, YomiLite.App.Models.SpatialOption option)
+    {
+        if (DataContext is BattleViewModel battle) battle.DiSelection = option;
+    }
+
+    private void BeginMovementDrag(object? sender, PointerPressedEventArgs e)
+    {
+        if (_movementPointer is not null || !e.GetCurrentPoint(MovementAxis).Properties.IsLeftButtonPressed) return;
+        _movementPointer = e.Pointer;
+        e.Pointer.Capture(MovementAxis);
+        SelectMovement(e.GetPosition(MovementAxis).X, focus: true);
+        e.Handled = true;
+    }
+
+    private void DragMovement(object? sender, PointerEventArgs e)
+    {
+        if (e.Pointer != _movementPointer) return;
+        SelectMovement(e.GetPosition(MovementAxis).X, focus: false);
+        e.Handled = true;
+    }
+
+    private void EndMovementDrag(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.Pointer != _movementPointer || e.InitialPressMouseButton != MouseButton.Left) return;
+        SelectMovement(e.GetPosition(MovementAxis).X, focus: true);
+        _movementPointer = null;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    private void SelectMovement(double x, bool focus)
+    {
+        var closest = MovementAxis.GetVisualDescendants().OfType<ListBoxItem>()
+            .MinBy(item => Math.Abs((item.TranslatePoint(new Point(item.Bounds.Width / 2, 0), MovementAxis)?.X ?? 0) - x));
+        if (closest?.DataContext is not MovementPosition position) return;
+        if (focus) closest.Focus(NavigationMethod.Pointer);
+        if (DataContext is BattleViewModel battle) battle.SelectedPosition = position;
+    }
+
+    private void OnArenaPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        Focus(NavigationMethod.Pointer);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Space && IsFocused)
+        {
+            _confirmOnSpaceRelease = DataContext is BattleViewModel { CanLockIn: true };
+            e.Handled = true;
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        // A press that began on a tile or on the handoff page cannot confirm a decision.
+        if (e.Key == Key.Space)
+        {
+            if (_confirmOnSpaceRelease && IsFocused && ConfirmDecision.Command?.CanExecute(null) == true)
+            {
+                OnDecisionTransition(this, e);
+                ConfirmDecision.Command.Execute(null);
+                e.Handled = true;
+            }
+
+            _confirmOnSpaceRelease = false;
+        }
+
+        base.OnKeyUp(e);
+    }
 
     private void OnActionFocus(object? sender, FocusChangedEventArgs args)
     {
@@ -77,15 +160,21 @@ public partial class BattleView : UserControl
             next?.Focus(NavigationMethod.Tab);
         }, DispatcherPriority.Loaded);
     }
-    private void CloseTooltips()
+
+    private bool CloseTooltips()
     {
+        var closed = false;
         foreach (var control in this.GetVisualDescendants().OfType<Control>())
         {
             if (ToolTip.GetIsOpen(control))
+            {
                 ToolTip.SetIsOpen(control, false);
+                closed = true;
+            }
         }
-    }
 
+        return closed;
+    }
 }
 
 public sealed class BattleIconConverter : IValueConverter

@@ -14,8 +14,8 @@ public static class BattleText
     public const string System = "Система";
     public const string Step = "Шаг";
     public const string Wait = "Ожидание";
-    public const string StepDescription = "Сделать короткий шаг вперёд или назад относительно направления взгляда бойца.";
-    public const string WaitDescription = "Боец немного подождёт, не начиная новый приём. Матч при этом не останавливается.";
+    public const string StepDescription = "Короткий шаг вперёд или назад.";
+    public const string WaitDescription = "Короткая пауза перед следующим действием.";
     public const string Forward = "Вперёд";
     public const string Backward = "Назад";
     public const string Low = "Малая дистанция";
@@ -26,7 +26,7 @@ public static class BattleText
     public const string DemoFacingLeft = "Дистанция · демо: боец смотрит влево";
     public const string HandoffTo = "Передайте управление: {0}";
     public const string AcceptHandoff = "Начать выбор";
-    public const string DemoWindowComplete = "Выборы собраны. Симуляция ещё не подключена.";
+    public const string DemoWindowComplete = "Выборы собраны.";
     public const string Facing = "Относительно бойца";
     public const string Intensity = "Интенсивность";
     public const string LockIn = "Подтвердить";

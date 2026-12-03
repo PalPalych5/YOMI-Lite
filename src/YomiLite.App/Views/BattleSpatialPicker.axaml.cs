@@ -9,7 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using YomiLite.App.Models;
 
-namespace YomiLite.App.Views.Design;
+namespace YomiLite.App.Views;
 
 public partial class BattleSpatialPicker : UserControl
 {
@@ -23,11 +23,30 @@ public partial class BattleSpatialPicker : UserControl
     public static readonly StyledProperty<bool> IsRadialProperty =
         AvaloniaProperty.Register<BattleSpatialPicker, bool>(nameof(IsRadial));
 
+    public static readonly StyledProperty<bool> IsMirroredProperty =
+        AvaloniaProperty.Register<BattleSpatialPicker, bool>(nameof(IsMirrored));
+
+    public bool IsMirrored
+    {
+        get => GetValue(IsMirroredProperty);
+        set => SetValue(IsMirroredProperty, value);
+    }
+
+    private IPointer? _dragPointer;
+    public event EventHandler<SpatialOption>? ChoiceInvoked;
+
     private readonly Dictionary<SpatialOption, RadioButton> _nodes = new();
 
     public BattleSpatialPicker()
     {
         InitializeComponent();
+        AddHandler(PointerPressedEvent, BeginDrag, RoutingStrategies.Tunnel);
+        AddHandler(PointerMovedEvent, Drag, RoutingStrategies.Tunnel);
+        AddHandler(PointerReleasedEvent, EndDrag, RoutingStrategies.Tunnel);
+        PointerCaptureLost += (_, e) =>
+        {
+            if (_dragPointer == e.Pointer) _dragPointer = null;
+        };
         Rebuild();
     }
 
@@ -57,7 +76,7 @@ public partial class BattleSpatialPicker : UserControl
             return;
         }
 
-        if (change.Property == ItemsSourceProperty || change.Property == IsRadialProperty)
+        if (change.Property == ItemsSourceProperty || change.Property == IsRadialProperty || change.Property == IsMirroredProperty)
         {
             Rebuild();
         }
@@ -81,25 +100,25 @@ public partial class BattleSpatialPicker : UserControl
             .ThenBy(option => option.X)
             .ToArray();
 
-        Positions.Width = IsRadial ? 144 : 174;
-        Positions.Height = IsRadial ? 144 : Math.Max(1, options.Select(option => option.Y + 1).DefaultIfEmpty().Max()) * 37;
+        Positions.Width = IsRadial ? 100 : 168;
+        Positions.Height = IsRadial ? 100 : 90;
         CompassRing.IsVisible = IsRadial;
+        JumpGate.IsVisible = !IsRadial;
+        Vector.StartPoint = IsRadial ? DiCenter : new Point(84, 82);
 
         foreach (var option in options)
         {
             var node = new RadioButton
             {
-                Content = option.Glyph,
-                Width = IsRadial ? 36 : 54,
-                Height = IsRadial ? 36 : 34
+                Width = IsRadial ? 24 : 30,
+                Height = 24
             };
             node.Classes.Add("spatial-node");
-            node.Classes.Set("radial", IsRadial);
             AutomationProperties.SetName(node, option.Name);
             ToolTip.SetTip(node, option.Name);
             ToolTip.SetPlacement(node, PlacementMode.Top);
             ToolTip.SetVerticalOffset(node, -4);
-            node.Click += (_, _) => SetCurrentValue(SelectedItemProperty, option);
+            node.Click += (_, _) => Choose(option);
             node.GotFocus += (_, args) =>
             {
                 if (args.NavigationMethod != NavigationMethod.Pointer)
@@ -120,17 +139,89 @@ public partial class BattleSpatialPicker : UserControl
         UpdateChecks();
     }
 
+    private void BeginDrag(object? sender, PointerPressedEventArgs e)
+    {
+        if (_dragPointer is not null || _nodes.Count == 0) return;
+        var point = e.GetPosition(Positions);
+        var inside = IsRadial
+            ? DistanceSquared(point, DiCenter) <= 46 * 46
+            : point.Y <= 82 && DistanceSquared(point, Vector.StartPoint) <= 72 * 72;
+        if (!inside) return;
+
+        var properties = e.GetCurrentPoint(Positions).Properties;
+        if (IsRadial && properties.IsRightButtonPressed)
+        {
+            SelectAt(DiCenter, focus: true);
+        }
+        else if (properties.IsLeftButtonPressed)
+        {
+            _dragPointer = e.Pointer;
+            e.Pointer.Capture(this);
+            SelectAt(point, focus: true);
+        }
+        else return;
+
+        e.Handled = true;
+    }
+
+    private void Drag(object? sender, PointerEventArgs e)
+    {
+        if (e.Pointer != _dragPointer) return;
+        SelectAt(e.GetPosition(Positions), focus: false);
+        e.Handled = true;
+    }
+
+    private void EndDrag(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.Pointer != _dragPointer || e.InitialPressMouseButton != MouseButton.Left) return;
+        SelectAt(e.GetPosition(Positions), focus: true);
+        _dragPointer = null;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    private void SelectAt(Point point, bool focus)
+    {
+        if (_nodes.Count == 0) return;
+        var selected = IsRadial && DistanceSquared(point, DiCenter) <= 169
+            ? _nodes.Keys.Single(option => option.X == 1 && option.Y == 1)
+            : _nodes.Keys.Where(option => !IsRadial || option.X != 1 || option.Y != 1)
+                .MinBy(option => DistanceSquared(GetNodePosition(option), point))!;
+        if (focus) _nodes[selected].Focus(NavigationMethod.Pointer);
+        Choose(selected);
+    }
+
+    private static double DistanceSquared(Point first, Point second)
+    {
+        var dx = first.X - second.X;
+        var dy = first.Y - second.Y;
+        return dx * dx + dy * dy;
+    }
+
+    private void Choose(SpatialOption option)
+    {
+        if (ChoiceInvoked is { } handler)
+            handler(this, option);
+        else
+            SetCurrentValue(SelectedItemProperty, option);
+    }
+
+    private static Point DiCenter => new(50, 50);
+
     private Point GetNodePosition(SpatialOption option)
     {
         if (!IsRadial)
         {
-            return new Point(29 + option.X * 58, 18 + option.Y * 37);
+            var direction = (option.X - 1) * (IsMirrored ? -1 : 1);
+            return option.Y == 0
+                ? new Point(84 + direction * 46, direction == 0 ? 21 : 38)
+                : new Point(84 + direction * 31, direction == 0 ? 48 : 59);
         }
 
         var x = option.X - 1;
         var y = option.Y - 1;
         var distance = Math.Sqrt(x * x + y * y);
-        return distance == 0 ? new Point(72, 72) : new Point(72 + x * 52 / distance, 72 + y * 52 / distance);
+        return distance == 0 ? DiCenter : new Point(DiCenter.X + x * 33 / distance, DiCenter.Y + y * 33 / distance);
     }
 
     private void MoveFocus(SpatialOption current, RadioButton node, KeyEventArgs args)
@@ -159,6 +250,8 @@ public partial class BattleSpatialPicker : UserControl
             return;
         }
 
+        if (!IsRadial && IsMirrored) dx = -dx;
+
         var next = _nodes.Keys
             .Where(other => (other.X - current.X) * dx + (other.Y - current.Y) * dy > 0)
             .OrderBy(other => Math.Abs((other.X - current.X) * dy - (other.Y - current.Y) * dx))
@@ -168,6 +261,7 @@ public partial class BattleSpatialPicker : UserControl
         if (next is not null)
         {
             _nodes[next].Focus(NavigationMethod.Directional);
+            Choose(next);
         }
 
         args.Handled = true;
@@ -175,6 +269,15 @@ public partial class BattleSpatialPicker : UserControl
 
     private void UpdateChecks()
     {
+        var selection = SelectedItem;
+        Vector.IsVisible = selection is not null && _nodes.ContainsKey(selection);
+        if (selection is not null)
+        {
+            Vector.EndPoint = GetNodePosition(selection);
+            Vector.IsVisible &= Vector.EndPoint != Vector.StartPoint;
+        }
+
+
         foreach (var (option, node) in _nodes)
         {
             node.IsChecked = option == SelectedItem;
