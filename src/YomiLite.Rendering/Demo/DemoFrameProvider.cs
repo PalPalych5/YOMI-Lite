@@ -20,6 +20,7 @@ public static class DemoFrameProvider
     private const double WorldFloorY = 2;
     private const double ArenaHeight = 6;
 
+    private const int TransitionFrames = 12;
 
     public static RenderFrame GetFrame(int frameIndex)
     {
@@ -41,9 +42,11 @@ public static class DemoFrameProvider
         FighterPoseKind pose1 = FighterPoseKind.Idle;
         FighterPoseKind pose2 = FighterPoseKind.Idle;
 
+        FighterPoseKind from1 = FighterPoseKind.Idle;
+        FighterPoseKind from2 = FighterPoseKind.Idle;
+
         if (frameIndex < 60)
         {
-            // Сближение.
             double t = frameIndex / 60.0;
 
             x1 = -3 + 1.5 * t;
@@ -54,7 +57,6 @@ public static class DemoFrameProvider
         }
         else if (frameIndex < 120)
         {
-            // Прыжок первого бойца.
             double t = (frameIndex - 60) / 60.0;
 
             x1 = -1.5;
@@ -62,12 +64,14 @@ public static class DemoFrameProvider
 
             y1 = 2 * Math.Sin(Math.PI * t);
 
+            from1 = FighterPoseKind.Move;
+            from2 = FighterPoseKind.Move;
+
             pose1 = FighterPoseKind.Jump;
             pose2 = FighterPoseKind.Idle;
         }
         else if (frameIndex < 180)
         {
-            // Возвращение на исходные позиции.
             double t = (frameIndex - 120) / 60.0;
 
             x1 = -1.5 - 1.5 * t;
@@ -76,18 +80,43 @@ public static class DemoFrameProvider
             facing1 = -1;
             facing2 = 1;
 
+            from1 = FighterPoseKind.Jump;
+            from2 = FighterPoseKind.Idle;
+
             pose1 = FighterPoseKind.Move;
             pose2 = FighterPoseKind.Move;
         }
         else if (frameIndex < 240)
         {
+            from1 = FighterPoseKind.Move;
+            from2 = FighterPoseKind.Move;
+
             pose1 = FighterPoseKind.Attack;
             pose2 = FighterPoseKind.Block;
         }
         else if (frameIndex < 300)
         {
+            from1 = FighterPoseKind.Attack;
+            from2 = FighterPoseKind.Block;
+
             pose1 = FighterPoseKind.Idle;
             pose2 = FighterPoseKind.Hitstun;
+        }
+        else
+        {
+            from1 = FighterPoseKind.Idle;
+            from2 = FighterPoseKind.Hitstun;
+        }
+
+        double blend = Math.Min(
+            1.0,
+            (frameIndex % 60) / (double)TransitionFrames);
+
+        // Не обновляем параметры завершённого перехода.
+        if (blend >= 1.0)
+        {
+            from1 = pose1;
+            from2 = pose2;
         }
 
         return new RenderFrame(
@@ -96,16 +125,23 @@ public static class DemoFrameProvider
             WorldRight: WorldRight,
             WorldFloorY: WorldFloorY,
             ArenaHeight: ArenaHeight,
+
             Player1: new RenderFighter(
                 x1,
                 y1 + WorldFloorY,
                 facing1,
-                pose1),
+                Pose: pose1,
+                FromPose: from1,
+                PoseBlend: from1 == pose1 ? 1.0 : blend),
+
             Player2: new RenderFighter(
                 x2,
                 y2 + WorldFloorY,
                 facing2,
-                pose2));
+                Pose: pose2,
+                FromPose: from2,
+                PoseBlend: from2 == pose2 ? 1.0 : blend));
     }
+
 
 }

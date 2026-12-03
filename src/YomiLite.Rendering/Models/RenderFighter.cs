@@ -9,5 +9,10 @@ public readonly record struct RenderFighter(
     double X,
     double Y,
     int Facing,
-    FighterPoseKind Pose = FighterPoseKind.Idle
+
+    FighterPoseKind Pose = FighterPoseKind.Idle,
+
+    FighterPoseKind FromPose = FighterPoseKind.Idle,
+
+    double PoseBlend = 1.0
 );

@@ -22,8 +22,6 @@ public sealed class FighterRenderer
     private static readonly IBrush Player2Brush =
         new SolidColorBrush(Color.Parse("#FF7070"));
 
-
-
     public void Draw(
         DrawingContext context,
         in CoordinateTransform transform,
@@ -31,7 +29,10 @@ public sealed class FighterRenderer
         double y,
         int facing,
         FighterPoseKind poseKind,
+        FighterPoseKind fromPose,
+        double poseBlend,
         bool isPlayerOne)
+
     {
         if (!transform.IsValid)
             return;
@@ -47,7 +48,10 @@ public sealed class FighterRenderer
         Point origin = transform.ToScreen(x, y);
         double scale = transform.Scale;
 
-        SkeletonPose pose = FighterPoses.Get(poseKind);
+        SkeletonPose pose = FighterPoses.Get(
+                                            fromPose,
+                                            poseKind,
+                                            poseBlend);
 
         // Голова.
         context.DrawEllipse(
