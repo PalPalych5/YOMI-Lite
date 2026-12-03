@@ -14,5 +14,7 @@ public readonly record struct RenderFighter(
 
     FighterPoseKind FromPose = FighterPoseKind.Idle,
 
-    double PoseBlend = 1.0
+    double PoseBlend = 1.0,
+
+    int WalkFrame = -1
 );

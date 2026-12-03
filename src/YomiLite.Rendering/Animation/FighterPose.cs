@@ -137,25 +137,30 @@ internal static class FighterPoses
     /// Возвращает промежуточную позу.
     /// Степень завершённости перехода: от 0 до 1.
     /// </summary>
+
     public static SkeletonPose Get(
         FighterPoseKind from,
         FighterPoseKind to,
-        double progress)
+        double progress,
+        int walkFrame = -1)
     {
-        // Если переход завершён или не требуется,
-        // используем ранее рассчитанную позу.
         if (from == to ||
             !double.IsFinite(progress) ||
             progress >= 1.0)
         {
-            return Get(to);
+            return GetAnimatedPose(to, walkFrame);
         }
 
         if (progress <= 0.0)
-            return Get(from);
+        {
+            return GetAnimatedPose(from, walkFrame);
+        }
 
-        JointAngles fromAngles = GetAngles(from);
-        JointAngles toAngles = GetAngles(to);
+        JointAngles fromAngles =
+            GetAnimatedAngles(from, walkFrame);
+
+        JointAngles toAngles =
+            GetAnimatedAngles(to, walkFrame);
 
         JointAngles angles = JointAngles.Interpolate(
             in fromAngles,
@@ -164,6 +169,7 @@ internal static class FighterPoses
 
         return Create(angles);
     }
+
 
     private static SkeletonPose Create(JointAngles angles)
     {
@@ -179,4 +185,38 @@ internal static class FighterPoses
             in angles,
             new Point(0, -lowestFoot));
     }
+
+    private static JointAngles GetAnimatedAngles(
+        FighterPoseKind kind,
+        int walkFrame)
+    {
+        JointAngles angles = GetAngles(kind);
+
+        if (kind == FighterPoseKind.Move &&
+            walkFrame >= 0)
+        {
+            return WalkCycle.Calculate(
+                in angles,
+                walkFrame);
+        }
+
+        return angles;
+    }
+
+    private static SkeletonPose GetAnimatedPose(
+        FighterPoseKind kind,
+        int walkFrame)
+    {
+        if (kind == FighterPoseKind.Move &&
+            walkFrame >= 0)
+        {
+            JointAngles angles =
+                GetAnimatedAngles(kind, walkFrame);
+
+            return Create(angles);
+        }
+
+        return Get(kind);
+    }
+
 }

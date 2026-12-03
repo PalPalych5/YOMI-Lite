@@ -31,6 +31,7 @@ public sealed class FighterRenderer
         FighterPoseKind poseKind,
         FighterPoseKind fromPose,
         double poseBlend,
+        int walkFrame,
         bool isPlayerOne)
 
     {
@@ -51,7 +52,8 @@ public sealed class FighterRenderer
         SkeletonPose pose = FighterPoses.Get(
                                             fromPose,
                                             poseKind,
-                                            poseBlend);
+                                            poseBlend,
+                                            walkFrame);
 
         // Голова.
         context.DrawEllipse(

@@ -119,6 +119,21 @@ public static class DemoFrameProvider
             from2 = pose2;
         }
 
+
+        int walkFrame1 =
+            pose1 == FighterPoseKind.Move
+                ? frameIndex % 60
+                : from1 == FighterPoseKind.Move
+                    ? 59
+                    : -1;
+
+        int walkFrame2 =
+            pose2 == FighterPoseKind.Move
+                ? frameIndex % 60
+                : from2 == FighterPoseKind.Move
+                    ? 59
+                    : -1;
+
         return new RenderFrame(
             FrameIndex: frameIndex,
             WorldLeft: WorldLeft,
@@ -132,7 +147,8 @@ public static class DemoFrameProvider
                 facing1,
                 Pose: pose1,
                 FromPose: from1,
-                PoseBlend: from1 == pose1 ? 1.0 : blend),
+                PoseBlend: from1 == pose1 ? 1.0 : blend,
+                WalkFrame: walkFrame1),
 
             Player2: new RenderFighter(
                 x2,
@@ -140,8 +156,7 @@ public static class DemoFrameProvider
                 facing2,
                 Pose: pose2,
                 FromPose: from2,
-                PoseBlend: from2 == pose2 ? 1.0 : blend));
+                PoseBlend: from2 == pose2 ? 1.0 : blend,
+                WalkFrame: walkFrame2));
     }
-
-
 }
