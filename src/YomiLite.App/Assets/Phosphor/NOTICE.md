@@ -5,3 +5,5 @@ Step uses [Footprints Regular](https://phosphoricons.com/?q=footprints) from
 BattleResources.axaml uses its path with the theme foreground.
 
 Copyright (c) 2023 Phosphor Icons. [MIT license](LICENSE.txt).
+
+Check Regular from the same release is used on the confirmation button.

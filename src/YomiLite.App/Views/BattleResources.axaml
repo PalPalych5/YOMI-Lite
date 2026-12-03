@@ -1,37 +1,39 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <SolidColorBrush x:Key="Battlefield">#111317</SolidColorBrush>
+    <SolidColorBrush x:Key="Battlefield">#10141B</SolidColorBrush>
     <SolidColorBrush x:Key="BattleSurface">#17191E</SolidColorBrush>
     <SolidColorBrush x:Key="BattleSecondarySurface">#1E2229</SolidColorBrush>
     <SolidColorBrush x:Key="BattleInteractiveSurface">#202A37</SolidColorBrush>
     <SolidColorBrush x:Key="BattleBorder">#303B49</SolidColorBrush>
-    <SolidColorBrush x:Key="BattleText">#E5EEF8</SolidColorBrush>
-    <SolidColorBrush x:Key="BattleSecondaryText">#9FB0C5</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleText">#EEF2F7</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleSecondaryText">#AAB5C4</SolidColorBrush>
     <SolidColorBrush x:Key="BattleMutedText">#73839A</SolidColorBrush>
-    <SolidColorBrush x:Key="BattlePlayerOne">#5AA9FF</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePlayerOne">#69C5F0</SolidColorBrush>
     <SolidColorBrush x:Key="BattlePlayerOneMuted">#2E6FB3</SolidColorBrush>
-    <SolidColorBrush x:Key="BattlePlayerTwo">#FF7A8A</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePlayerTwo">#F78691</SolidColorBrush>
     <SolidColorBrush x:Key="BattlePlayerTwoMuted">#B85463</SolidColorBrush>
-    <SolidColorBrush x:Key="BattleReady">#E3B341</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleReady">#EDC574</SolidColorBrush>
     <SolidColorBrush x:Key="BattleSuccess">#3FB950</SolidColorBrush>
     <SolidColorBrush x:Key="BattleSelectedSurface">#1A3149</SolidColorBrush>
     <SolidColorBrush x:Key="BattleReadyHover">#F1C55D</SolidColorBrush>
     <SolidColorBrush x:Key="BattleReadyPressed">#C49326</SolidColorBrush>
 
+    <StreamGeometry x:Key="BattleCheck">M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z</StreamGeometry>
+    <FontFamily x:Key="BattleFont">avares://YomiLite.App/Assets/Fonts/Exo2#Exo 2</FontFamily>
+    <FontFamily x:Key="BattleClockFont">avares://YomiLite.App/Assets/Fonts/RussoOne#Russo One</FontFamily>
+
     <ResourceDictionary x:Key="BattleIcons">
         <!-- Step uses the Phosphor Regular outline in Assets/Phosphor. Wait is project geometry. -->
         <StreamGeometry x:Key="Step">M208.06,184H152a8,8,0,0,0-8,8v12a36,36,0,0,0,72.05,0V192A8,8,0,0,0,208.06,184Zm-8,20a20,20,0,0,1-40,0v-4h40ZM104,160h-56a8,8,0,0,0-8,8v12A36,36,0,0,0,112,180V168A8,8,0,0,0,104,160Zm-8,20a20,20,0,0,1-40,0v-4H96ZM76,16C64.36,16,53.07,26.31,44.2,45c-13.93,29.38-18.56,73,.29,96a8,8,0,0,0,6.2,2.93h50.55a8,8,0,0,0,6.2-2.93c18.85-23,14.22-66.65.29-96C98.85,26.31,87.57,16,76,16ZM97.15,128H54.78c-11.4-18.1-7.21-52.7,3.89-76.11C65.14,38.22,72.17,32,76,32s10.82,6.22,17.3,19.89C104.36,75.3,108.55,109.9,97.15,128Zm57.61,40h50.55a8,8,0,0,0,6.2-2.93c18.85-23,14.22-66.65.29-96C202.93,50.31,191.64,40,180,40s-22.89,10.31-31.77,29c-13.93,29.38-18.56,73,.29,96A8.05,8.05,0,0,0,154.76,168Zm8-92.11C169.22,62.22,176.25,56,180,56s10.82,6.22,17.29,19.89c11.1,23.41,15.29,58,3.9,76.11H158.85C147.45,133.9,151.64,99.3,162.74,75.89Z</StreamGeometry>
         <StreamGeometry x:Key="Wait">M 6,12 A 2,2 0 1 1 2,12 A 2,2 0 1 1 6,12 Z M 14,12 A 2,2 0 1 1 10,12 A 2,2 0 1 1 14,12 Z M 22,12 A 2,2 0 1 1 18,12 A 2,2 0 1 1 22,12 Z</StreamGeometry>
-        <StreamGeometry x:Key="Forward">M 14,8 L 8,14 L 6,12 L 8.5,9.5 H 2 V 6.5 H 8.5 L 6,4 L 8,2 Z</StreamGeometry>
-        <StreamGeometry x:Key="Backward">M 2,8 L 8,2 L 10,4 L 7.5,6.5 H 14 V 9.5 H 7.5 L 10,12 L 8,14 Z</StreamGeometry>
     </ResourceDictionary>
 
     <ControlTheme x:Key="BattleActionTile" TargetType="RadioButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource BattleText}" />
-        <Setter Property="MinWidth" Value="74" />
-        <Setter Property="MinHeight" Value="50" />
+        <Setter Property="MinWidth" Value="72" />
+        <Setter Property="MinHeight" Value="54" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -40,7 +42,7 @@
                         <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
-                        <Border Name="SelectionMark" Width="12" Height="3" Margin="0,0,0,2"
+                        <Border Name="SelectionMark" Width="16" Height="2" Margin="0,0,0,2"
                                 Background="{StaticResource BattleText}" HorizontalAlignment="Center"
                                 VerticalAlignment="Bottom" IsVisible="False" IsHitTestVisible="False" />
                     </Panel>
@@ -74,8 +76,8 @@
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource BattleText}" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Width" Value="36" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Width" Value="35" />
         <Setter Property="Template">
             <ControlTemplate>
                 <ContentPresenter Name="PART_ContentPresenter"
@@ -94,8 +96,8 @@
             <Setter Property="BorderBrush" Value="{StaticResource BattleMutedText}" />
         </Style>
         <Style Selector="^:selected">
-            <Setter Property="Background" Value="{StaticResource BattleSelectedSurface}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BattlePlayerOne}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="^:focus-visible">
             <Setter Property="BorderBrush" Value="{StaticResource BattleText}" />
@@ -168,11 +170,6 @@
             <Setter Property="Background" Value="{StaticResource BattleInteractiveSurface}" />
             <Setter Property="BorderBrush" Value="{StaticResource BattleBorder}" />
             <Setter Property="Foreground" Value="{StaticResource BattleMutedText}" />
-        </Style>
-        <Style Selector="^:disabled.confirmed">
-            <Setter Property="Background" Value="{StaticResource BattleSecondarySurface}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BattleSuccess}" />
-            <Setter Property="Foreground" Value="{StaticResource BattleSuccess}" />
         </Style>
     </ControlTheme>
 </ResourceDictionary>

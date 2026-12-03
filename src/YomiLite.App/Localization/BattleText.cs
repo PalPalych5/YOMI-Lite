@@ -2,6 +2,8 @@ namespace YomiLite.App.Localization;
 
 public static class BattleText
 {
+    public const string ActiveFighter = "Выбирает";
+    public const string StepParameters = "Направление и дистанция";
     public const string DemoMatch = "ДЕМО-МАТЧ";
     public const string ScenePreview = "Область боевой сцены";
     public const string Turn = "Ход {0}";

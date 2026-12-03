@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="YomiLite.App.Views.Design.BattleSpatialPicker"
+             HorizontalAlignment="Left">
+    <UserControl.Styles>
+        <Style Selector="RadioButton.spatial-node">
+            <Setter Property="Background" Value="{DynamicResource BattleSurface}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleBorder}" />
+            <Setter Property="FontSize" Value="19" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="3">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="Center"
+                                          VerticalContentAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.spatial-node.radial /template/ Border">
+            <Setter Property="CornerRadius" Value="20" />
+        </Style>
+        <Style Selector="RadioButton.spatial-node:pointerover">
+            <Setter Property="Background" Value="{DynamicResource BattleInteractiveSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleSecondaryText}" />
+        </Style>
+        <Style Selector="RadioButton.spatial-node:checked">
+            <Setter Property="Background" Value="{DynamicResource BattleSelectedSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleReady}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleReady}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="RadioButton.spatial-node:checked /template/ Border">
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="RadioButton.spatial-node:focus-visible /template/ Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleText}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+    </UserControl.Styles>
+
+    <Canvas x:Name="Positions" KeyboardNavigation.TabNavigation="Once">
+        <Ellipse x:Name="CompassRing" Width="104" Height="104" Canvas.Left="20" Canvas.Top="20"
+                 IsVisible="False" Stroke="{DynamicResource BattleBorder}" StrokeThickness="1"
+                 IsHitTestVisible="False" />
+    </Canvas>
+</UserControl>

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using YomiLite.App.Localization;
 using System.Collections.Generic;
 using YomiLite.App.ViewModels;
@@ -19,7 +20,7 @@ internal static class DemoBattleData
     public static FighterHudDisplay RedFighter { get; } = new(BattleText.PlayerTwo, 100, 100, 100, 0, 1, 2);
 
     public static IReadOnlyList<DirectionOption> Directions { get; } =
-        Array.AsReadOnly(new DirectionOption[] { new(BattleText.Forward, "Forward"), new(BattleText.Backward, "Backward") });
+        Array.AsReadOnly(new DirectionOption[] { new(BattleText.Forward), new(BattleText.Backward) });
     public static IReadOnlyList<IntensityOption> Intensities { get; } = Array.AsReadOnly(new IntensityOption[] { new(BattleText.Low, 1), new(BattleText.Medium, 2), new(BattleText.High, 3) });
 
     public static IReadOnlyList<MovementPosition> MovementPositions(bool facesRight)
@@ -29,13 +30,13 @@ internal static class DemoBattleData
 
         return Array.AsReadOnly(new MovementPosition[]
         {
-            new(left, Intensities[2], "‹‹‹"),
-            new(left, Intensities[1], "‹‹"),
-            new(left, Intensities[0], "‹"),
-            new(null, null, "○"),
-            new(right, Intensities[0], "›"),
-            new(right, Intensities[1], "››"),
-            new(right, Intensities[2], "›››")
+            new(left, Intensities[2]),
+            new(left, Intensities[1]),
+            new(left, Intensities[0]),
+            new(null, null),
+            new(right, Intensities[0]),
+            new(right, Intensities[1]),
+            new(right, Intensities[2])
         });
     }
 
@@ -43,8 +44,8 @@ internal static class DemoBattleData
     [
         new(BattleText.Movement,
         [
-            new("step", BattleText.Step, usesMovementParameters: true, "Step", BattleText.StepDescription),
-            new("wait", BattleText.Wait, usesMovementParameters: false, "Wait", BattleText.WaitDescription,
+            new("step", BattleText.Step, usesMovementParameters: true, "step", BattleText.StepDescription),
+            new("wait", BattleText.Wait, usesMovementParameters: false, "wait", BattleText.WaitDescription,
                 parameterHint: BattleText.WaitParameters)
         ])
     ];
@@ -56,7 +57,8 @@ public sealed record FighterHudDisplay(
     string Name, int Health, int MaxHealth, int BurstPercent, int SuperPercent, int AirOptions, int FreeCancels)
 {
     public string HealthText => string.Format(BattleText.Health, Health, MaxHealth);
-    public bool HasAirOption => AirOptions > 0;
-    public bool HasFreeCancel => FreeCancels > 0;
-    public bool HasSecondFreeCancel => FreeCancels > 1;
+    public IEnumerable<int> AirCharges => Enumerable.Range(0, Math.Max(AirOptions, 0));
+    public IEnumerable<int> CancelCharges => Enumerable.Range(0, Math.Max(FreeCancels, 0));
+    public IEnumerable<int> BurstSegments => Enumerable.Range(0, 4)
+        .Select(index => Math.Clamp(BurstPercent - index * 25, 0, 25));
 }

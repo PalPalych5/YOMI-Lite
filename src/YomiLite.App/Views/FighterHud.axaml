@@ -11,7 +11,7 @@
             <Setter Property="Background" Value="{DynamicResource BattleInteractiveSurface}" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" CornerRadius="2" ClipToBounds="True">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="1" ClipToBounds="True">
                         <Border x:Name="PART_Indicator"
                                 Background="{TemplateBinding Foreground}"
                                 HorizontalAlignment="Left" />
@@ -22,90 +22,111 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
-        <Style Selector="views|FighterHud.player-one TextBlock.fighter-name">
+        <Style Selector="views|FighterHud.player-one">
             <Setter Property="Foreground" Value="{DynamicResource BattlePlayerOne}" />
         </Style>
-        <Style Selector="views|FighterHud.player-two TextBlock.fighter-name">
+        <Style Selector="views|FighterHud.player-two">
             <Setter Property="Foreground" Value="{DynamicResource BattlePlayerTwo}" />
-        </Style>
-        <Style Selector="views|FighterHud.player-one ProgressBar">
-            <Setter Property="Foreground" Value="{DynamicResource BattlePlayerOne}" />
-        </Style>
-        <Style Selector="views|FighterHud.player-two ProgressBar">
-            <Setter Property="Foreground" Value="{DynamicResource BattlePlayerTwo}" />
-        </Style>
-        <Style Selector="views|FighterHud.player-one ProgressBar.super">
-            <Setter Property="Foreground" Value="{DynamicResource BattlePlayerOneMuted}" />
-        </Style>
-        <Style Selector="views|FighterHud.player-two ProgressBar.super">
-            <Setter Property="Foreground" Value="{DynamicResource BattlePlayerTwoMuted}" />
-        </Style>
-        <Style Selector="views|FighterHud.player-one ProgressBar.health /template/ Border#PART_Indicator">
-            <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style Selector="views|FighterHud.player-two Grid.mirror">
             <Setter Property="FlowDirection" Value="RightToLeft" />
+        </Style>
+        <Style Selector="views|FighterHud.player-two ProgressBar.health /template/ Border#PART_Indicator">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="ProgressBar.health">
+            <Setter Property="Height" Value="15" />
+        </Style>
+        <Style Selector="ProgressBar.burst">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+        </Style>
+        <Style Selector="ProgressBar.super">
+            <Setter Property="Height" Value="3" />
+            <Setter Property="Margin" Value="0,3" />
+        </Style>
+        <Style Selector="TextBlock.active-mark">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="views|FighterHud.active TextBlock.active-mark">
+            <Setter Property="IsVisible" Value="True" />
         </Style>
         <Style Selector="TextBlock.resource">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Foreground" Value="{DynamicResource BattleSecondaryText}" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
         </Style>
-        <Style Selector="Border.charge">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="Height" Value="8" />
-            <Setter Property="CornerRadius" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource BattleInteractiveSurface}" />
-        </Style>
-        <Style Selector="views|FighterHud.player-one Border.charge.filled">
-            <Setter Property="Background" Value="{DynamicResource BattlePlayerOne}" />
-        </Style>
-        <Style Selector="views|FighterHud.player-two Border.charge.filled">
-            <Setter Property="Background" Value="{DynamicResource BattlePlayerTwo}" />
-        </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,20,Auto" RowSpacing="4">
-        <Grid Classes="mirror" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBlock Classes="fighter-name" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"
-                       HorizontalAlignment="Left" FlowDirection="LeftToRight" />
-            <TextBlock Grid.Column="1" Text="{Binding HealthText}" FontSize="12" FontFeatures="tnum"
-                       Foreground="{DynamicResource BattleSecondaryText}" VerticalAlignment="Center"
-                       FlowDirection="LeftToRight" />
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+        <Grid Classes="mirror" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+            <TextBlock Grid.Column="1" Classes="active-mark"
+                       Text="{x:Static loc:BattleText.ActiveFighter}"
+                       VerticalAlignment="Center" HorizontalAlignment="Left" FontWeight="SemiBold"
+                       FontSize="11" FlowDirection="LeftToRight" />
+            <TextBlock Grid.Column="2" Text="{Binding HealthText}" FontSize="13" FontFeatures="tnum"
+                       Foreground="{DynamicResource BattleText}"
+                       VerticalAlignment="Center" FlowDirection="LeftToRight" />
         </Grid>
 
         <ProgressBar Grid.Row="1" Classes="health" Theme="{StaticResource FighterMeter}"
-                     Value="{Binding Health, Mode=OneWay}" Maximum="{Binding MaxHealth}"
+                     Value="{Binding Health, Mode=OneWay}" Maximum="{Binding MaxHealth, Mode=OneWay}"
                      AutomationProperties.Name="{Binding Name, StringFormat={x:Static loc:BattleText.HealthName}}" />
 
         <Grid Grid.Row="2" Classes="mirror" ColumnDefinitions="Auto,Auto,*,*" ColumnSpacing="12">
             <StackPanel Spacing="4" ToolTip.Tip="{Binding AirOptions, StringFormat={x:Static loc:BattleText.AirHelp}}">
                 <TextBlock Classes="resource" Text="{Binding AirOptions, StringFormat={x:Static loc:BattleText.Air}}"
                            AutomationProperties.Name="{Binding AirOptions, StringFormat={x:Static loc:BattleText.AirHelp}}" />
-                <Border Classes="charge" Classes.filled="{Binding HasAirOption}" HorizontalAlignment="Left" />
+                <ItemsControl ItemsSource="{Binding AirCharges}" HorizontalAlignment="Left">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <PathIcon Width="8" Height="8" Data="M 4,0 L 8,4 4,8 0,4 Z" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="4"
                         ToolTip.Tip="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.CancelHelp}}">
                 <TextBlock Classes="resource" Text="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.Cancel}}"
                            AutomationProperties.Name="{Binding FreeCancels, StringFormat={x:Static loc:BattleText.CancelHelp}}" />
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Border Classes="charge" Classes.filled="{Binding HasFreeCancel}" />
-                    <Border Classes="charge" Classes.filled="{Binding HasSecondFreeCancel}" />
-                </StackPanel>
+                <ItemsControl ItemsSource="{Binding CancelCharges}" HorizontalAlignment="Left">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <PathIcon Width="8" Height="8" Data="M 0,0 L 8,0 8,8 0,8 Z" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
-            <StackPanel Grid.Column="2" Spacing="4">
-                <TextBlock Classes="resource" Text="{x:Static loc:BattleText.Burst}" />
-                <ProgressBar Theme="{StaticResource FighterMeter}" Height="8" Maximum="100"
-                             Value="{Binding BurstPercent, Mode=OneWay}"
-                             AutomationProperties.Name="{Binding Name, StringFormat={x:Static loc:BattleText.BurstName}}"
-                             ToolTip.Tip="{Binding BurstPercent, StringFormat={x:Static loc:BattleText.BurstValue}}" />
+            <StackPanel Grid.Column="2" Spacing="4"
+                        ToolTip.Tip="{Binding BurstPercent, StringFormat={x:Static loc:BattleText.BurstValue}}">
+                <TextBlock Classes="resource" FontFeatures="tnum"
+                           Text="{Binding BurstPercent, StringFormat='Burst {0}%'}"
+                           AutomationProperties.Name="{Binding BurstPercent, StringFormat={x:Static loc:BattleText.BurstValue}}" />
+                <ItemsControl ItemsSource="{Binding BurstSegments}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:CompileBindings="False">
+                            <ProgressBar Classes="burst" Theme="{StaticResource FighterMeter}" Maximum="25"
+                                         Value="{Binding Mode=OneWay}" AutomationProperties.AccessibilityView="Raw" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
-            <StackPanel Grid.Column="3" Spacing="4">
-                <TextBlock Classes="resource" Text="{x:Static loc:BattleText.Super}" />
-                <ProgressBar Classes="super" Theme="{StaticResource FighterMeter}" Height="8" Maximum="100"
+            <StackPanel Grid.Column="3" Spacing="4"
+                        ToolTip.Tip="{Binding SuperPercent, StringFormat={x:Static loc:BattleText.SuperValue}}">
+                <TextBlock Classes="resource" FontFeatures="tnum" Text="{Binding SuperPercent, StringFormat='Super {0}%'}" />
+                <ProgressBar Classes="super" Theme="{StaticResource FighterMeter}" Maximum="100"
                              Value="{Binding SuperPercent, Mode=OneWay}"
-                             AutomationProperties.Name="{Binding Name, StringFormat={x:Static loc:BattleText.SuperName}}"
-                             ToolTip.Tip="{Binding SuperPercent, StringFormat={x:Static loc:BattleText.SuperValue}}" />
+                             AutomationProperties.Name="{Binding SuperPercent, StringFormat={x:Static loc:BattleText.SuperValue}}" />
             </StackPanel>
         </Grid>
     </Grid>

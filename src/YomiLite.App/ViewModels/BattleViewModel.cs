@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
@@ -17,9 +18,24 @@ public sealed class BattleViewModel : ViewModelBase
     private IReadOnlyList<ActionGroup> _actionGroups = DemoBattleData.CreateActionGroups();
     private IReadOnlyList<MovementPosition> _movementPositions;
 
-    public BattleViewModel()
+    private BattleDesignScenario? _scenario;
+    private SpatialOption? _spatialSelection;
+    private string? _designResult;
+    private bool _armCancel;
+    private bool _showActionNames = true;
+
+    public BattleViewModel() : this(false)
+    {
+    }
+
+    public BattleViewModel(bool designer)
     {
         _movementPositions = DemoBattleData.MovementPositions(_window.ActivePlayer.FacesRight);
+        if (designer)
+        {
+            _scenario = BattleDesignScenario.All[0];
+            _actionGroups = _scenario.BuildGroups();
+        }
         LockInCommand = ReactiveCommand.Create(
             LockIn,
             this.WhenAnyValue(vm => vm.CanLockIn));
@@ -28,13 +44,44 @@ public sealed class BattleViewModel : ViewModelBase
         ResetDemoCommand = ReactiveCommand.Create(ResetDemo);
     }
 
-    public FighterHudDisplay BlueFighter => DemoBattleData.BlueFighter;
-    public FighterHudDisplay RedFighter => DemoBattleData.RedFighter;
-    public string Timer => DemoBattleData.Timer;
-    public int Turn => DemoBattleData.Turn;
-    public int Frame => DemoBattleData.Frame;
+    public bool IsDesigner => _scenario is not null;
+    public string ModeName => IsDesigner ? "Дизайнерский режим" : BattleText.DemoMatch;
+    public string ScenarioKey => _scenario?.Key ?? "ground";
+    public string? FighterStates => _scenario is { } scenario ? $"Игрок 1 · {scenario.BlueState}    Игрок 2 · {scenario.RedState}" : null;
+    public IReadOnlyList<BattleDesignScenario> DesignScenarios => IsDesigner ? BattleDesignScenario.All : [];
+    public BattleDesignScenario? SelectedScenario
+    {
+        get => _scenario;
+        set
+        {
+            if (!IsDesigner || value is null || value == _scenario || !DesignScenarios.Contains(value))
+                return;
+
+            ClearDesignDraft();
+            this.RaiseAndSetIfChanged(ref _scenario, value);
+            this.RaiseAndSetIfChanged(ref _actionGroups, value.BuildGroups(), nameof(ActionGroups));
+            this.RaisePropertyChanged(nameof(ScenarioKey));
+            this.RaisePropertyChanged(nameof(FighterStates));
+            this.RaisePropertyChanged(nameof(BlueFighter));
+            this.RaisePropertyChanged(nameof(RedFighter));
+        }
+    }
+
+    public bool ShowActionNames
+    {
+        get => _showActionNames;
+        set => this.RaiseAndSetIfChanged(ref _showActionNames, value);
+    }
+
+    public FighterHudDisplay BlueFighter => _scenario?.Blue ?? DemoBattleData.BlueFighter;
+    public FighterHudDisplay RedFighter => _scenario?.Red ?? DemoBattleData.RedFighter;
+    public string Timer => IsDesigner ? "00:32" : DemoBattleData.Timer;
+    public int Turn => IsDesigner ? 7 : DemoBattleData.Turn;
+    public int Frame => IsDesigner ? 428 : DemoBattleData.Frame;
     public string CurrentPlayer => _window.ActivePlayer.Name;
     public bool IsSecondPlayer => _window.ActivePlayer == DemoBattleData.RedPlayer;
+    public bool IsBlueActive => CanEdit && !IsSecondPlayer;
+    public bool IsRedActive => CanEdit && IsSecondPlayer;
     public bool IsHandoff => _window.IsHandoff;
     public string? HandoffMessage => IsHandoff
         ? string.Format(BattleText.HandoffTo, _window.NextPlayer.Name)
@@ -81,19 +128,54 @@ public sealed class BattleViewModel : ViewModelBase
         RefreshDecisionPreview();
     }
 
-    public bool IsConfirmed => _window.IsComplete;
-    public bool CanEdit => _window.CanSubmit;
+    public bool ShowJump => SelectedAction?.Picker == PickerKind.Jump;
+    public bool ShowDi => SelectedAction?.Picker == PickerKind.Di;
+    public bool ShowSpatial => ShowJump || ShowDi;
+    public bool ShowHint => !ShowParameters && !ShowSpatial && ParameterHint is not null;
+    public bool CanArmCancel => IsDesigner && SelectedAction?.CanArmCancel == true;
+    public bool HasParameters => ShowParameters || ShowSpatial || ShowHint || CanArmCancel;
+    public string SpatialTitle => ShowDi ? "Направление DI" : "Траектория прыжка";
+    public IReadOnlyList<SpatialOption> SpatialOptions => ShowDi ? BattleDesignScenario.Di :
+        ShowJump ? BattleDesignScenario.Jump : [];
+    public SpatialOption? SpatialSelection
+    {
+        get => _spatialSelection;
+        set
+        {
+            if (!CanEdit || (value is not null && !SpatialOptions.Contains(value))) return;
+            this.RaiseAndSetIfChanged(ref _spatialSelection, value);
+            RefreshDecisionPreview();
+        }
+    }
+
+    public bool ArmCancel
+    {
+        get => _armCancel;
+        set
+        {
+            if (value && !CanArmCancel) return;
+            this.RaiseAndSetIfChanged(ref _armCancel, value);
+            RefreshDecisionPreview();
+        }
+    }
+
+    public bool IsConfirmed => IsDesigner ? _designResult is not null : _window.IsComplete;
+    public bool CanEdit => IsDesigner ? !IsConfirmed : _window.CanSubmit;
     public bool CanLockIn => CanEdit && SelectedAction is { IsAvailable: true } &&
-        (!ShowParameters || (SelectedDirection is not null && SelectedIntensity is not null));
-    public string LockInLabel => IsConfirmed ? BattleText.Locked : BattleText.LockIn;
-    public string DecisionStatus => IsConfirmed ? BattleText.Locked :
-        CanLockIn ? BattleText.Ready :
-        SelectedAction is null ? BattleText.ChooseAction : BattleText.SetParameters;
+        (SelectedAction.Picker switch
+        {
+            PickerKind.Distance => SelectedDirection is not null && SelectedIntensity is not null,
+            PickerKind.Jump or PickerKind.Di => SpatialSelection is not null,
+            PickerKind.Pending => false,
+            _ => true
+        });
+    public string? DecisionStatus => CanLockIn ? BattleText.Ready :
+        SelectedAction is null ? null : BattleText.SetParameters;
     public string DecisionSummary => IsConfirmed
-        ? BattleText.DemoWindowComplete
+        ? _designResult ?? BattleText.DemoWindowComplete
         : SelectedAction is null
             ? BattleText.NoAction
-            : string.Join(" · ", new[] { SelectedAction.Name, SelectedDirection?.Name, SelectedIntensity?.Name }
+            : string.Join(" · ", new[] { SelectedAction.Name, SelectedDirection?.Name, SelectedIntensity?.Name, SpatialSelection?.Name, ArmCancel ? "Отмена отмечена" : null }
                 .OfType<string>());
     public bool ShowParameters => SelectedAction?.UsesMovementParameters == true;
     public string? ParameterHint => SelectedAction?.ParameterHint;
@@ -113,6 +195,8 @@ public sealed class BattleViewModel : ViewModelBase
 
         this.RaiseAndSetIfChanged(ref _selectedAction, action, nameof(SelectedAction));
         SetPosition(null);
+        SpatialSelection = null;
+        ArmCancel = false;
 
         if (action is not null)
         {
@@ -121,6 +205,14 @@ public sealed class BattleViewModel : ViewModelBase
 
         this.RaisePropertyChanged(nameof(ShowParameters));
         this.RaisePropertyChanged(nameof(ParameterHint));
+        this.RaisePropertyChanged(nameof(ShowJump));
+        this.RaisePropertyChanged(nameof(ShowDi));
+        this.RaisePropertyChanged(nameof(ShowSpatial));
+        this.RaisePropertyChanged(nameof(ShowHint));
+        this.RaisePropertyChanged(nameof(CanArmCancel));
+        this.RaisePropertyChanged(nameof(HasParameters));
+        this.RaisePropertyChanged(nameof(SpatialTitle));
+        this.RaisePropertyChanged(nameof(SpatialOptions));
         RefreshDecisionPreview();
     }
 
@@ -133,13 +225,21 @@ public sealed class BattleViewModel : ViewModelBase
 
     private void LockIn()
     {
-        if (!CanLockIn || SelectedAction is not { } action ||
-            !_window.TrySubmit(_window.ActivePlayer, (action.Key, ShowParameters ? SelectedPosition : null)))
-        {
+        if (!CanLockIn || SelectedAction is not { } action)
             return;
-        }
 
-        SelectAction(null);
+        if (IsDesigner)
+        {
+            var result = $"Выбрано в сценарии · {DecisionSummary}";
+            SelectAction(null);
+            _designResult = result;
+        }
+        else
+        {
+            if (!_window.TrySubmit(_window.ActivePlayer, (action.Key, ShowParameters ? SelectedPosition : null)))
+                return;
+            SelectAction(null);
+        }
         RefreshWindow();
     }
 
@@ -152,8 +252,21 @@ public sealed class BattleViewModel : ViewModelBase
         }
     }
 
+    private void ClearDesignDraft()
+    {
+        _designResult = null;
+        SelectAction(null);
+        RefreshWindow();
+    }
+
     private void ResetDemo()
     {
+        if (IsDesigner)
+        {
+            ClearDesignDraft();
+            return;
+        }
+
         SelectAction(null);
         _window = new(DemoBattleData.RequiredPlayers);
         LoadPlayerOptions();
@@ -178,49 +291,71 @@ public sealed class BattleViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(HandoffMessage));
         this.RaisePropertyChanged(nameof(IsConfirmed));
         this.RaisePropertyChanged(nameof(CanEdit));
-        this.RaisePropertyChanged(nameof(LockInLabel));
+        this.RaisePropertyChanged(nameof(IsBlueActive));
+        this.RaisePropertyChanged(nameof(IsRedActive));
         RefreshDecisionPreview();
     }
 }
 
-public sealed record ActionGroup(string Name, IReadOnlyList<ActionOption> Options);
+public enum ActionGroupRole { Movement, Attack, Defense, Special }
 
-public sealed record MovementPosition(DirectionOption? Direction, IntensityOption? Intensity, string Mark)
+public sealed record ActionGroup(string Name, IReadOnlyList<ActionOption> Options, ActionGroupRole Role = ActionGroupRole.Movement)
+{
+    public bool IsAttack => Role == ActionGroupRole.Attack;
+    public bool IsDefense => Role == ActionGroupRole.Defense;
+    public bool IsSpecial => Role == ActionGroupRole.Special;
+}
+
+public sealed record MovementPosition(DirectionOption? Direction, IntensityOption? Intensity)
 {
     public string Name => Direction is null
         ? BattleText.ClearStep
         : $"{Direction.Name} · {Intensity!.Name}";
 
+    public bool IsNeutral => Direction is null;
+
     public override string ToString() => Name;
 }
 
-public sealed record DirectionOption(string Name, string IconKey)
+public sealed record DirectionOption(string Name)
 {
     public override string ToString() => Name;
 }
 
 public sealed record IntensityOption(string Name, int Level)
 {
-    public bool HasSecondBar => Level >= 2;
-    public bool HasThirdBar => Level >= 3;
     public override string ToString() => Name;
 }
 
+public enum PickerKind { None, Distance, Jump, Di, Pending }
+
 public sealed class ActionOption(string key, string name, bool usesMovementParameters, string? iconKey,
-    string description, string? parameterHint = null, string? unavailableReason = null) : ReactiveObject
+    string description, string? parameterHint = null, string? unavailableReason = null,
+    string? frameDetails = null, string? resourceCost = null, PickerKind picker = PickerKind.None,
+    bool canArmCancel = false) : ReactiveObject
 {
     private bool _isSelected;
 
     public string Key { get; } = key;
     public string Name { get; } = name;
     public string? IconKey { get; } = iconKey;
+    public bool NeedsWideTile => Key == "energy-wave";
+    public double LabelWidth => NeedsWideTile ? 96 : 64;
     public bool HasIcon => IconKey is not null;
     public string Description { get; } = description;
-    public bool IsAvailable => unavailableReason is null;
-    public string Tooltip => unavailableReason is null
-        ? $"{Name} — {Description}"
-        : $"{Name} — {Description}\n{unavailableReason}";
-    public bool UsesMovementParameters { get; } = usesMovementParameters;
+    public bool IsAvailable => UnavailableReason is null;
+    public string? UnavailableReason { get; } = unavailableReason;
+    public string? TooltipParameters => UsesMovementParameters ? BattleText.StepParameters : null;
+    public string? FrameDetails { get; } = frameDetails;
+    public string? ResourceCost { get; } = resourceCost;
+    public bool HasFrameDetails => !string.IsNullOrWhiteSpace(FrameDetails);
+    public bool HasResourceCost => !string.IsNullOrWhiteSpace(ResourceCost);
+    public string Tooltip => string.Join("\n",
+        new[] { Name, Description, TooltipParameters, FrameDetails, ResourceCost, UnavailableReason }
+            .Where(line => !string.IsNullOrWhiteSpace(line)));
+    public PickerKind Picker { get; } = usesMovementParameters ? PickerKind.Distance : picker;
+    public bool UsesMovementParameters => Picker == PickerKind.Distance;
+    public bool CanArmCancel { get; } = canArmCancel;
     public string? ParameterHint { get; } = parameterHint;
 
     public bool IsSelected
