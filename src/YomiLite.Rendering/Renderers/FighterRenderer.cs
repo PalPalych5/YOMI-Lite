@@ -23,6 +23,7 @@ public sealed class FighterRenderer
         new SolidColorBrush(Color.Parse("#FF7070"));
 
 
+
     public void Draw(
         DrawingContext context,
         in CoordinateTransform transform,
@@ -46,7 +47,7 @@ public sealed class FighterRenderer
         Point origin = transform.ToScreen(x, y);
         double scale = transform.Scale;
 
-        FighterPose pose = FighterPoses.Get(poseKind);
+        SkeletonPose pose = FighterPoses.Get(poseKind);
 
         // Голова.
         context.DrawEllipse(
@@ -57,15 +58,26 @@ public sealed class FighterRenderer
             HeadRadius * scale,
             HeadRadius * scale);
 
-        // Туловище.
-        DrawBone(context, pen, pose.Neck, pose.Hip,
+        // Позвоночник.
+        DrawBone(context, pen, pose.Hip, pose.Shoulder,
             origin, scale, facing);
 
-        // Ноги.
-        DrawBone(context, pen, pose.Hip, pose.FrontFoot,
+        // Шея.
+        DrawBone(context, pen, pose.Shoulder, pose.Neck,
             origin, scale, facing);
 
-        DrawBone(context, pen, pose.Hip, pose.RearFoot,
+        // Передняя нога.
+        DrawBone(context, pen, pose.Hip, pose.FrontKnee,
+            origin, scale, facing);
+
+        DrawBone(context, pen, pose.FrontKnee, pose.FrontFoot,
+            origin, scale, facing);
+
+        // Задняя нога.
+        DrawBone(context, pen, pose.Hip, pose.RearKnee,
+            origin, scale, facing);
+
+        DrawBone(context, pen, pose.RearKnee, pose.RearFoot,
             origin, scale, facing);
 
         // Передняя рука.
@@ -82,6 +94,7 @@ public sealed class FighterRenderer
         DrawBone(context, pen, pose.RearElbow, pose.RearHand,
             origin, scale, facing);
     }
+
 
     private static Point TransformJoint(
         Point joint,

@@ -4,125 +4,107 @@ using YomiLite.Rendering.Models;
 
 namespace YomiLite.Rendering.Animation;
 
-/// <summary>
-/// Координаты суставов относительно точки опоры.
-/// Поза описана для персонажа, смотрящего вправо.
-/// </summary>
-internal readonly record struct FighterPose(
-    Point Head,
-    Point Neck,
-    Point Shoulder,
-    Point Hip,
-    Point FrontElbow,
-    Point FrontHand,
-    Point RearElbow,
-    Point RearHand,
-    Point FrontFoot,
-    Point RearFoot
-);
-
 internal static class FighterPoses
 {
-    private static readonly FighterPose Idle = new(
-        Head: new Point(0, 1.8),
-        Neck: new Point(0, 1.6),
-        Shoulder: new Point(0, 1.45),
-        Hip: new Point(0, 0.8),
+    private static readonly SkeletonPose Idle =
+        Create(JointAngles.Idle);
 
-        FrontElbow: new Point(0.4, 1.2),
-        FrontHand: new Point(0.65, 1.45),
-
-        RearElbow: new Point(-0.3, 1.15),
-        RearHand: new Point(0.15, 1.25),
-
-        FrontFoot: new Point(0.35, 0),
-        RearFoot: new Point(-0.35, 0)
-    );
-
-    private static readonly FighterPose Move =
-        Idle with
+    private static readonly SkeletonPose Move =
+        Create(JointAngles.Idle with
         {
-            Head = new Point(0.2, 1.8),
-            Neck = new Point(0.17, 1.6),
-            Shoulder = new Point(0.15, 1.45),
+            Spine = 75,
+            Neck = 5,
 
-            FrontElbow = new Point(0.4, 1.15),
-            FrontHand = new Point(0.55, 1.4),
+            FrontUpperArm = -110,
+            FrontForearm = 80,
 
-            RearElbow = new Point(-0.3, 1.2),
-            RearHand = new Point(-0.45, 1.4),
+            RearUpperArm = 150,
+            RearForearm = -95,
 
-            FrontFoot = new Point(0.55, 0),
-            RearFoot = new Point(-0.5, 0)
-        };
+            FrontThigh = -125,
+            FrontShin = -40,
 
-    private static readonly FighterPose Jump =
-        Idle with
+            RearThigh = -165,
+            RearShin = -40
+        });
+
+    private static readonly SkeletonPose Jump =
+        Create(JointAngles.Idle with
         {
-            Head = new Point(0, 1.7),
-            Neck = new Point(0, 1.5),
-            Shoulder = new Point(0, 1.35),
+            Spine = 85,
+            Neck = 5,
 
-            FrontElbow = new Point(0.4, 1.5),
-            FrontHand = new Point(0.5, 1.8),
+            FrontUpperArm = -65,
+            FrontForearm = 65,
 
-            RearElbow = new Point(-0.35, 1.5),
-            RearHand = new Point(-0.4, 1.8),
+            RearUpperArm = 145,
+            RearForearm = -100,
 
-            FrontFoot = new Point(0.45, 0.35),
-            RearFoot = new Point(-0.3, 0.2)
-        };
+            FrontThigh = -100,
+            FrontShin = -100,
 
-    private static readonly FighterPose Attack =
-        Idle with
+            RearThigh = 130,
+            RearShin = 85
+        });
+
+    private static readonly SkeletonPose Attack =
+        Create(JointAngles.Idle with
         {
-            Head = new Point(0.25, 1.75),
-            Neck = new Point(0.22, 1.55),
-            Shoulder = new Point(0.2, 1.4),
+            Spine = 70,
+            Neck = 10,
 
-            FrontElbow = new Point(0.65, 1.45),
-            FrontHand = new Point(1.05, 1.5),
+            FrontUpperArm = -70,
+            FrontForearm = 0,
 
-            RearElbow = new Point(-0.25, 1.15),
-            RearHand = new Point(0.1, 1.4),
+            RearUpperArm = 155,
+            RearForearm = 135,
 
-            FrontFoot = new Point(0.5, 0),
-            RearFoot = new Point(-0.5, 0)
-        };
+            FrontThigh = -115,
+            FrontShin = -45,
 
-    private static readonly FighterPose Block =
-        Idle with
+            RearThigh = -160,
+            RearShin = -45
+        });
+
+    private static readonly SkeletonPose Block =
+        Create(JointAngles.Idle with
         {
-            Head = new Point(-0.1, 1.7),
-            Neck = new Point(-0.08, 1.5),
-            Shoulder = new Point(-0.05, 1.35),
-            Hip = new Point(0, 0.7),
+            Spine = 100,
+            Neck = -10,
 
-            FrontElbow = new Point(0.45, 1.35),
-            FrontHand = new Point(0.4, 1.8),
+            FrontUpperArm = -110,
+            FrontForearm = 100,
 
-            RearElbow = new Point(0.15, 1.15),
-            RearHand = new Point(0.2, 1.65)
-        };
+            RearUpperArm = -160,
+            RearForearm = 145,
 
-    private static readonly FighterPose Hitstun =
-        Idle with
+            FrontThigh = -135,
+            FrontShin = -80,
+
+            RearThigh = 115,
+            RearShin = 80
+        });
+
+    private static readonly SkeletonPose Hitstun =
+        Create(JointAngles.Idle with
         {
-            Head = new Point(-0.55, 1.65),
-            Neck = new Point(-0.43, 1.48),
-            Shoulder = new Point(-0.35, 1.35),
+            Spine = 115,
+            Neck = 0,
 
-            FrontElbow = new Point(-0.1, 1.05),
-            FrontHand = new Point(0.3, 1),
+            FrontUpperArm = -155,
+            FrontForearm = 0,
 
-            RearElbow = new Point(-0.7, 1.2),
-            RearHand = new Point(-0.9, 1.45),
+            RearUpperArm = 85,
+            RearForearm = -15,
 
-            FrontFoot = new Point(0.4, 0),
-            RearFoot = new Point(-0.45, 0)
-        };
+            FrontThigh = -165,
+            FrontShin = -40,
 
-    public static FighterPose Get(FighterPoseKind kind)
+            RearThigh = 155,
+            RearShin = -40
+        });
+
+    public static SkeletonPose Get(FighterPoseKind kind)
     {
         return kind switch
         {
@@ -133,5 +115,24 @@ internal static class FighterPoses
             FighterPoseKind.Hitstun => Hitstun,
             _ => Idle
         };
+    }
+
+    private static SkeletonPose Create(JointAngles angles)
+    {
+        // Первичный расчёт относительно таза.
+        SkeletonPose pose = FighterSkeleton.Calculate(
+            in angles,
+            new Point(0, 0));
+
+        // Определяем нижнюю точку скелета.
+        double lowestFoot = Math.Min(
+            pose.FrontFoot.Y,
+            pose.RearFoot.Y);
+
+        // Перемещаем таз так, чтобы нижняя стопа
+        // находилась на уровне точки привязки.
+        return FighterSkeleton.Calculate(
+            in angles,
+            new Point(0, -lowestFoot));
     }
 }
