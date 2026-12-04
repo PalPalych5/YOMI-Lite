@@ -9,6 +9,7 @@
   <ItemGroup>
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+    <InternalsVisibleTo Include="YomiLite.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>

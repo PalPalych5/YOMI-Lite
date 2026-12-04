@@ -24,7 +24,7 @@ public sealed class BattleViewModel : ViewModelBase
 
     public BattleViewModel()
     {
-        _movementPositions = DemoBattleData.MovementPositions(_window.ActivePlayer.FacesRight);
+        _movementPositions = GetMovementPositions();
         LockInCommand = ReactiveCommand.Create(
             LockIn,
             this.WhenAnyValue(vm => vm.CanLockIn));
@@ -44,13 +44,13 @@ public sealed class BattleViewModel : ViewModelBase
     public string Timer => DemoBattleData.Timer;
     public int Turn => DemoBattleData.Turn;
     public int Frame => DemoBattleData.Frame;
-    public string CurrentPlayer => _window.ActivePlayer.Name;
-    public bool IsSecondPlayer => _window.ActivePlayer == DemoBattleData.RedPlayer;
+    public string CurrentPlayer => _window.TryGetActivePlayer(out var player) ? player.Name : string.Empty;
+    public bool IsSecondPlayer => _window.TryGetActivePlayer(out var player) && player == DemoBattleData.RedPlayer;
     public bool IsBlueActive => CanEdit && !IsSecondPlayer;
     public bool IsRedActive => CanEdit && IsSecondPlayer;
     public bool IsHandoff => _window.IsHandoff;
-    public string? HandoffMessage => IsHandoff
-        ? string.Format(BattleText.HandoffTo, _window.NextPlayer.Name)
+    public string? HandoffMessage => _window.TryGetNextPlayer(out var player)
+        ? string.Format(BattleText.HandoffTo, player.Name)
         : null;
 
     public IReadOnlyList<ActionGroup> ActionGroups => _actionGroups;
@@ -219,10 +219,10 @@ public sealed class BattleViewModel : ViewModelBase
 
     private void LockIn()
     {
-        if (!CanLockIn || SelectedAction is not { } action)
+        if (!CanLockIn || SelectedAction is not { } action || !_window.TryGetActivePlayer(out var player))
             return;
 
-        if (!_window.TrySubmit(_window.ActivePlayer, (action.Key, ShowParameters ? SelectedPosition : null)))
+        if (!_window.TrySubmit(player, (action.Key, ShowParameters ? SelectedPosition : null)))
             return;
 
         SelectAction(null);
@@ -246,19 +246,23 @@ public sealed class BattleViewModel : ViewModelBase
         RefreshWindow();
     }
 
+    private IReadOnlyList<MovementPosition> GetMovementPositions() =>
+        DemoBattleData.MovementPositions(
+            _window.TryGetActivePlayer(out var player) ? player.FacesRight : DemoBattleData.BluePlayer.FacesRight);
+
     private void LoadPlayerOptions()
     {
         this.RaiseAndSetIfChanged(ref _movementPositions,
-            DemoBattleData.MovementPositions(_window.ActivePlayer.FacesRight), nameof(MovementPositions));
-        this.RaisePropertyChanged(nameof(CurrentPlayer));
-        this.RaisePropertyChanged(nameof(IsSecondPlayer));
-        this.RaisePropertyChanged(nameof(CancelMarkHelp));
+            GetMovementPositions(), nameof(MovementPositions));
         this.RaisePropertyChanged(nameof(LeftDirection));
         this.RaisePropertyChanged(nameof(RightDirection));
     }
 
     private void RefreshWindow()
     {
+        this.RaisePropertyChanged(nameof(CurrentPlayer));
+        this.RaisePropertyChanged(nameof(IsSecondPlayer));
+        this.RaisePropertyChanged(nameof(CancelMarkHelp));
         this.RaisePropertyChanged(nameof(IsHandoff));
         this.RaisePropertyChanged(nameof(HandoffMessage));
         this.RaisePropertyChanged(nameof(IsConfirmed));
