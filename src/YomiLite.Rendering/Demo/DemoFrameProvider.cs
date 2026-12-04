@@ -49,6 +49,8 @@ public static class DemoFrameProvider
         double animationProgress1 = -1.0;
         double animationProgress2 = -1.0;
 
+        const int impactFrame = 192 + 12;
+
         if (frameIndex < 60)
         {
             // Первоначальное сближение.
@@ -106,10 +108,6 @@ public static class DemoFrameProvider
                     (frameIndex - 192) / 36.0;
             }
 
-            // Активная фаза удара начинается
-            // через 12 кадров после начала атаки.
-            const int impactFrame = 192 + 12;
-
             // Реакция второго бойца.
             if (frameIndex >= impactFrame &&
                 frameIndex <= impactFrame + 24)
@@ -155,6 +153,19 @@ public static class DemoFrameProvider
                     ? 59
                     : -1;
 
+        int impactAge = frameIndex - impactFrame;
+
+        RenderImpact? impact =
+            impactAge >= 0 &&
+            impactAge < RenderImpact.DurationFrames
+
+                ? new RenderImpact(
+                    X: 0.33,
+                    Y: WorldFloorY + 1.35,
+                    Age: impactAge)
+
+                : null;
+
         return new RenderFrame(
             FrameIndex: frameIndex,
             WorldLeft: WorldLeft,
@@ -180,6 +191,8 @@ public static class DemoFrameProvider
                 FromPose: from2,
                 PoseBlend: from2 == pose2 ? 1.0 : blend,
                 WalkFrame: walkFrame2,
-                AnimationProgress: animationProgress2));
+                AnimationProgress: animationProgress2),
+
+            Impact: impact);
     }
 }

@@ -1,10 +1,11 @@
 ﻿
 namespace YomiLite.Rendering.Models;
 
+/// <summary>
 /// Данные, необходимые для отображения одного кадра.
 /// Все координаты выражены в игровых единицах.
 /// Не является игровым состоянием Core.
-
+/// </summary>
 public readonly record struct RenderFrame(
     int FrameIndex,
     double WorldLeft,
@@ -12,8 +13,10 @@ public readonly record struct RenderFrame(
     double WorldFloorY,
     double ArenaHeight,
     RenderFighter Player1,
-    RenderFighter Player2
+    RenderFighter Player2,
+    RenderImpact? Impact = null
 )
 {
-    public double ArenaWidth => WorldRight - WorldLeft;
+    public double ArenaWidth =>
+        WorldRight - WorldLeft;
 }

@@ -17,7 +17,7 @@ public class BattleSceneControl : Grid
         new(ScenePadding);
 
     private readonly EffectsLayer _effectsLayer =
-        new();
+        new(ScenePadding);
 
 
     // Временное демонстрационное состояние.
@@ -58,12 +58,12 @@ public class BattleSceneControl : Grid
 
         if (change.Property == FrameProperty &&
             _arenaLayer is not null &&
-            _fighterLayer is not null)
+            _fighterLayer is not null &&
+            _effectsLayer is not null)
         {
             UpdateLayers(Frame);
         }
     }
-
     private void UpdateLayers(in RenderFrame frame)
     {
         _arenaLayer.UpdateArena(
@@ -74,6 +74,6 @@ public class BattleSceneControl : Grid
 
         _fighterLayer.UpdateFrame(in frame);
 
-        // TODO: Передача визуальных событий в EffectsLayer.
+        _effectsLayer.UpdateFrame(in frame);
     }
 }
