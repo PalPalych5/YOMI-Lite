@@ -22,6 +22,7 @@ public static class DemoFrameProvider
 
     private const int TransitionFrames = 12;
 
+
     public static RenderFrame GetFrame(int frameIndex)
     {
         if (frameIndex < 0 || frameIndex >= FrameCount)
@@ -30,10 +31,10 @@ public static class DemoFrameProvider
                 nameof(frameIndex));
         }
 
-        double x1 = -3;
+        double x1 = -0.65;
         double y1 = 0;
 
-        double x2 = 3;
+        double x2 = 0.65;
         double y2 = 0;
 
         int facing1 = 1;
@@ -45,24 +46,27 @@ public static class DemoFrameProvider
         FighterPoseKind from1 = FighterPoseKind.Idle;
         FighterPoseKind from2 = FighterPoseKind.Idle;
 
-        double attackProgress1 = -1.0;
+        double animationProgress1 = -1.0;
+        double animationProgress2 = -1.0;
 
         if (frameIndex < 60)
         {
+            // Первоначальное сближение.
             double t = frameIndex / 60.0;
 
-            x1 = -3 + 1.5 * t;
-            x2 = 3 - 1.5 * t;
+            x1 = -3.65 + 1.5 * t;
+            x2 = 3.65 - 1.5 * t;
 
             pose1 = FighterPoseKind.Move;
             pose2 = FighterPoseKind.Move;
         }
         else if (frameIndex < 120)
         {
+            // Демонстрация прыжка.
             double t = (frameIndex - 60) / 60.0;
 
-            x1 = -1.5;
-            x2 = 1.5;
+            x1 = -2.15;
+            x2 = 2.15;
 
             y1 = 2 * Math.Sin(Math.PI * t);
 
@@ -74,13 +78,11 @@ public static class DemoFrameProvider
         }
         else if (frameIndex < 180)
         {
+            // Сближение на дистанцию удара.
             double t = (frameIndex - 120) / 60.0;
 
-            x1 = -1.5 - 1.5 * t;
-            x2 = 1.5 + 1.5 * t;
-
-            facing1 = -1;
-            facing2 = 1;
+            x1 = -2.15 + 1.5 * t;
+            x2 = 2.15 - 1.5 * t;
 
             from1 = FighterPoseKind.Jump;
             from2 = FighterPoseKind.Idle;
@@ -90,48 +92,54 @@ public static class DemoFrameProvider
         }
         else if (frameIndex < 240)
         {
+            // Остановка после ходьбы.
             from1 = FighterPoseKind.Move;
             from2 = FighterPoseKind.Move;
 
-            pose1 = FighterPoseKind.Idle;
-            pose2 = FighterPoseKind.Block;
-
-            // Первые 12 кадров — остановка после ходьбы.
-            // Затем 36 кадров — анимация удара.
+            // Анимация удара.
             if (frameIndex >= 192 &&
                 frameIndex <= 228)
             {
                 pose1 = FighterPoseKind.Attack;
 
-                attackProgress1 =
+                animationProgress1 =
                     (frameIndex - 192) / 36.0;
+            }
+
+            // Активная фаза удара начинается
+            // через 12 кадров после начала атаки.
+            const int impactFrame = 192 + 12;
+
+            // Реакция второго бойца.
+            if (frameIndex >= impactFrame &&
+                frameIndex <= impactFrame + 24)
+            {
+                pose2 = FighterPoseKind.Hitstun;
+
+                animationProgress2 =
+                    (frameIndex - impactFrame) / 24.0;
             }
         }
         else if (frameIndex < 300)
         {
-            from1 = FighterPoseKind.Idle;
-            from2 = FighterPoseKind.Block;
-
-            pose1 = FighterPoseKind.Idle;
-            pose2 = FighterPoseKind.Hitstun;
+            // Отдельная демонстрация блока.
+            pose2 = FighterPoseKind.Block;
         }
         else
         {
-            from1 = FighterPoseKind.Idle;
-            from2 = FighterPoseKind.Hitstun;
+            // Возвращение в боевую стойку.
+            from2 = FighterPoseKind.Block;
         }
 
         double blend = Math.Min(
             1.0,
             (frameIndex % 60) / (double)TransitionFrames);
 
-        // Не обновляем параметры завершённого перехода.
         if (blend >= 1.0)
         {
             from1 = pose1;
             from2 = pose2;
         }
-
 
         int walkFrame1 =
             pose1 == FighterPoseKind.Move
@@ -162,7 +170,7 @@ public static class DemoFrameProvider
                 FromPose: from1,
                 PoseBlend: from1 == pose1 ? 1.0 : blend,
                 WalkFrame: walkFrame1,
-                AttackProgress: attackProgress1),
+                AnimationProgress: animationProgress1),
 
             Player2: new RenderFighter(
                 x2,
@@ -171,6 +179,7 @@ public static class DemoFrameProvider
                 Pose: pose2,
                 FromPose: from2,
                 PoseBlend: from2 == pose2 ? 1.0 : blend,
-                WalkFrame: walkFrame2));
+                WalkFrame: walkFrame2,
+                AnimationProgress: animationProgress2));
     }
 }

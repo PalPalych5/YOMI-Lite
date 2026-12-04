@@ -123,6 +123,24 @@ internal static class FighterPoses
             RearShin = -40
         };
 
+    private static readonly PoseClip HitstunClip = new(
+        new PoseKeyframe(
+            0.0,
+            IdleAngles),
+
+        new PoseKeyframe(
+            3.0 / 24.0,
+            HitstunAngles),
+
+        new PoseKeyframe(
+            10.0 / 24.0,
+            HitstunAngles),
+
+        new PoseKeyframe(
+            1.0,
+            IdleAngles)
+    );
+
     // Кэш рассчитанных статических поз.
 
     private static readonly SkeletonPose Idle =
@@ -179,20 +197,28 @@ internal static class FighterPoses
         FighterPoseKind to,
         double progress,
         int walkFrame = -1,
-        double attackProgress = -1.0)
+        double animationProgress = -1.0)
     {
-        // Покадровая анимация атаки.
-        if (to == FighterPoseKind.Attack &&
-            double.IsFinite(attackProgress) &&
-            attackProgress >= 0.0)
+        // Выбор анимационного клипа.
+        PoseClip? clip = to switch
         {
-            JointAngles attackAngles =
-                PunchClip.Sample(attackProgress);
+            FighterPoseKind.Attack => PunchClip,
+            FighterPoseKind.Hitstun => HitstunClip,
+            _ => null
+        };
 
-            return Create(attackAngles);
+        // Покадровая анимация.
+        if (clip is not null &&
+            double.IsFinite(animationProgress) &&
+            animationProgress >= 0.0)
+        {
+            JointAngles animatedAngles =
+                clip.Sample(animationProgress);
+
+            return Create(animatedAngles);
         }
 
-        // Прежняя система переходов между позами.
+        // Обычные переходы между позами.
         if (from == to ||
             !double.IsFinite(progress) ||
             progress >= 1.0)

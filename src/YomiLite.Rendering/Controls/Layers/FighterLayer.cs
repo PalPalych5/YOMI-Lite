@@ -71,7 +71,7 @@ internal sealed class FighterLayer : Control
             _frame.Player1.FromPose,
             _frame.Player1.PoseBlend,
             _frame.Player1.WalkFrame,
-            _frame.Player1.AttackProgress,
+            _frame.Player1.AnimationProgress,
             isPlayerOne: true);
 
         _renderer.Draw(
@@ -84,7 +84,7 @@ internal sealed class FighterLayer : Control
             _frame.Player2.FromPose,
             _frame.Player2.PoseBlend,
             _frame.Player2.WalkFrame,
-            _frame.Player2.AttackProgress,
+            _frame.Player2.AnimationProgress,
             isPlayerOne: false);
     }
 }
