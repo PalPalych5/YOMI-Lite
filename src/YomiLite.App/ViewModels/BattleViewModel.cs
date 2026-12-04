@@ -322,6 +322,29 @@ public sealed class ActionOption(string key, string name, string? iconKey,
         or "energy-wave" or "burst" or "free-cancel";
 
     public string DisplayName => Key.StartsWith("air-", StringComparison.Ordinal) ? Name.Replace(' ', '\n') : Name;
+    public string MediumDisplayName => Key switch
+    {
+        "air-dash" or "air-strike" or "air-block" or "energy-wave" => CompactDisplayName,
+        _ => DisplayName
+    };
+
+    public string CompactDisplayName => Key switch
+    {
+        "jump" => "Прыж.",
+        "air-dash" => "Возд.\nрывок",
+        "wait" => "Ждать",
+        "quick-strike" => "Быстр.\nудар",
+        "heavy-strike" => "Сильн.\nудар",
+        "sweep" => "Подсеч.",
+        "uppercut" => "Апперк.",
+        "air-strike" => "Возд.\nудар",
+        "high-block" => "Верх.\nблок",
+        "low-block" => "Ниж.\nблок",
+        "air-block" => "Возд.\nблок",
+        "dodge" => "Уклон",
+        "energy-wave" => "Энерго-\nволна",
+        _ => DisplayName
+    };
     public bool HasIcon => IconKey is not null;
     public string Description { get; } = description;
     public bool IsImplemented { get; } = implemented;

@@ -30,10 +30,10 @@
     </UserControl.Styles>
 
     <Canvas x:Name="Positions" Background="Transparent" KeyboardNavigation.TabNavigation="Once">
-        <Ellipse x:Name="CompassRing" Width="92" Height="92" Canvas.Left="4" Canvas.Top="4"
+        <Ellipse x:Name="CompassRing"
                  Fill="#222C38" Stroke="{DynamicResource BattleMutedText}" StrokeThickness="1.5" IsHitTestVisible="False" />
         <Path x:Name="JumpGate" Fill="#222C38" Data="M12 82 A72 72 0 0 1 156 82 Z" Stroke="{DynamicResource BattleMutedText}"
-              StrokeThickness="1.5" IsHitTestVisible="False" />
+              StrokeThickness="1.5" RenderTransformOrigin="0%,0%" IsHitTestVisible="False" />
         <Line x:Name="Vector" Stroke="{DynamicResource BattleReady}" StrokeThickness="2" IsHitTestVisible="False" />
     </Canvas>
 </UserControl>

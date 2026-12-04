@@ -43,7 +43,9 @@ public partial class BattleView : UserControl
 
         Classes.Set("wide", width >= 1500);
         Classes.Set("compact", width < 1000);
-        ActionLayout.Width = Math.Min(width >= 1500 ? 1356 : 1170, Math.Max(0, width - 32));
+        Classes.Set("compact-catalog", width < 1080);
+        Classes.Set("medium-catalog", width >= 1080 && width < 1360);
+        ActionLayout.Width = Math.Min(1356, Math.Max(0, width - 32));
     }
 
     private void OnCatalogSizeChanged(object? sender, SizeChangedEventArgs e)

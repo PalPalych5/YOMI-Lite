@@ -7,12 +7,22 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using YomiLite.App.Models;
 
 namespace YomiLite.App.Views;
 
 public partial class BattleSpatialPicker : UserControl
 {
+    private const double DiSize = 70;
+    private const double DiRingRadius = 32;
+    private const double DiNodeRadius = 23;
+    private const double DiNeutralRadius = 9;
+    private const double JumpScale = 0.77;
+    private const double JumpRadius = 72 * JumpScale;
+    private static Point DiCenter => new(DiSize / 2, DiSize / 2);
+    private static Point JumpCenter => new(84 * JumpScale, 82 * JumpScale);
+
     public static readonly StyledProperty<IEnumerable<SpatialOption>?> ItemsSourceProperty =
         AvaloniaProperty.Register<BattleSpatialPicker, IEnumerable<SpatialOption>?>(nameof(ItemsSource));
 
@@ -40,6 +50,7 @@ public partial class BattleSpatialPicker : UserControl
     public BattleSpatialPicker()
     {
         InitializeComponent();
+        JumpGate.RenderTransform = new ScaleTransform(JumpScale, JumpScale);
         AddHandler(PointerPressedEvent, BeginDrag, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, Drag, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, EndDrag, RoutingStrategies.Tunnel);
@@ -100,18 +111,21 @@ public partial class BattleSpatialPicker : UserControl
             .ThenBy(option => option.X)
             .ToArray();
 
-        Positions.Width = IsRadial ? 100 : 168;
-        Positions.Height = IsRadial ? 100 : 90;
+        Positions.Width = IsRadial ? DiSize : 168 * JumpScale;
+        Positions.Height = IsRadial ? DiSize : 90 * JumpScale;
         CompassRing.IsVisible = IsRadial;
+        CompassRing.Width = CompassRing.Height = 2 * DiRingRadius;
+        Canvas.SetLeft(CompassRing, DiCenter.X - DiRingRadius);
+        Canvas.SetTop(CompassRing, DiCenter.Y - DiRingRadius);
         JumpGate.IsVisible = !IsRadial;
-        Vector.StartPoint = IsRadial ? DiCenter : new Point(84, 82);
+        Vector.StartPoint = IsRadial ? DiCenter : JumpCenter;
 
         foreach (var option in options)
         {
             var node = new RadioButton
             {
-                Width = IsRadial ? 24 : 30,
-                Height = 24
+                Width = IsRadial ? 18 : 24,
+                Height = IsRadial ? 18 : 20
             };
             node.Classes.Add("spatial-node");
             AutomationProperties.SetName(node, option.Name);
@@ -144,8 +158,8 @@ public partial class BattleSpatialPicker : UserControl
         if (_dragPointer is not null || _nodes.Count == 0) return;
         var point = e.GetPosition(Positions);
         var inside = IsRadial
-            ? DistanceSquared(point, DiCenter) <= 46 * 46
-            : point.Y <= 82 && DistanceSquared(point, Vector.StartPoint) <= 72 * 72;
+            ? DistanceSquared(point, DiCenter) <= DiRingRadius * DiRingRadius
+            : point.Y <= JumpCenter.Y && DistanceSquared(point, JumpCenter) <= JumpRadius * JumpRadius;
         if (!inside) return;
 
         var properties = e.GetCurrentPoint(Positions).Properties;
@@ -183,7 +197,7 @@ public partial class BattleSpatialPicker : UserControl
     private void SelectAt(Point point, bool focus)
     {
         if (_nodes.Count == 0) return;
-        var selected = IsRadial && DistanceSquared(point, DiCenter) <= 169
+        var selected = IsRadial && DistanceSquared(point, DiCenter) <= DiNeutralRadius * DiNeutralRadius
             ? _nodes.Keys.Single(option => option.X == 1 && option.Y == 1)
             : _nodes.Keys.Where(option => !IsRadial || option.X != 1 || option.Y != 1)
                 .MinBy(option => DistanceSquared(GetNodePosition(option), point))!;
@@ -206,22 +220,21 @@ public partial class BattleSpatialPicker : UserControl
             SetCurrentValue(SelectedItemProperty, option);
     }
 
-    private static Point DiCenter => new(50, 50);
-
     private Point GetNodePosition(SpatialOption option)
     {
         if (!IsRadial)
         {
             var direction = (option.X - 1) * (IsMirrored ? -1 : 1);
             return option.Y == 0
-                ? new Point(84 + direction * 46, direction == 0 ? 21 : 38)
-                : new Point(84 + direction * 31, direction == 0 ? 48 : 59);
+                ? new Point((84 + direction * 46) * JumpScale, (direction == 0 ? 21 : 38) * JumpScale)
+                : new Point((84 + direction * 31) * JumpScale, (direction == 0 ? 48 : 59) * JumpScale);
         }
 
         var x = option.X - 1;
         var y = option.Y - 1;
         var distance = Math.Sqrt(x * x + y * y);
-        return distance == 0 ? DiCenter : new Point(DiCenter.X + x * 33 / distance, DiCenter.Y + y * 33 / distance);
+        return distance == 0 ? DiCenter :
+            new Point(DiCenter.X + x * DiNodeRadius / distance, DiCenter.Y + y * DiNodeRadius / distance);
     }
 
     private void MoveFocus(SpatialOption current, RadioButton node, KeyEventArgs args)
