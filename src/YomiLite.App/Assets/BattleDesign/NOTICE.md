@@ -15,3 +15,5 @@ The following paths are from the locally curated Game-icons.net SVGs, revision `
 | Free Cancel | [Return Arrow](https://game-icons.net/1x1/lorc/return-arrow.html), Lorc |
 
 Wait, Air Dash, Sweep, Uppercut, the three marked shields, Dodge, Hold, Getup, and Tech Roll are project geometry. Air Dash uses layered directional marks. Sweep pairs a boot with a low arc. Uppercut pairs a fist with a rising arc. The shields distinguish the protected height using internal marks. Getup uses a vertical arrow and a floor mark. Tech Roll uses rotation around a compact center.
+
+The pause glyph uses Phosphor Pause Regular (MIT, see the linked Phosphor license).

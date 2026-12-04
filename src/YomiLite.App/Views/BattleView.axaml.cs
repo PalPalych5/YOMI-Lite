@@ -35,6 +35,7 @@ public partial class BattleView : UserControl
         };
     }
 
+    public event EventHandler<RoutedEventArgs>? MenuRequested;
 
     private void UpdateLayoutForWidth(double width)
     {
@@ -92,6 +93,12 @@ public partial class BattleView : UserControl
         if (DataContext is BattleViewModel battle) battle.SelectedPosition = position;
     }
 
+    private void OnPauseClick(object? sender, RoutedEventArgs e)
+    {
+        CloseTooltips();
+        MenuRequested?.Invoke(this, e);
+    }
+
     private void OnArenaPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         Focus(NavigationMethod.Pointer);
@@ -102,6 +109,13 @@ public partial class BattleView : UserControl
         if (e.Key == Key.Space && IsFocused)
         {
             _confirmOnSpaceRelease = DataContext is BattleViewModel { CanLockIn: true };
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            _confirmOnSpaceRelease = false;
+            if (!CloseTooltips())
+                MenuRequested?.Invoke(this, e);
             e.Handled = true;
         }
 
@@ -154,7 +168,7 @@ public partial class BattleView : UserControl
             }
 
             Control? next = battle.IsHandoff ? HandoffButton :
-                battle.IsConfirmed ? CompletedReset :
+                battle.IsConfirmed ? this :
                 ActionTray.GetVisualDescendants().OfType<RadioButton>()
                     .FirstOrDefault(button => button.IsEffectivelyEnabled);
             next?.Focus(NavigationMethod.Tab);

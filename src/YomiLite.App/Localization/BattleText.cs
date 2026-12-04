@@ -36,7 +36,6 @@ public static class BattleText
     public const string SetParameters = "Задайте параметры";
     public const string NoAction = "Действие не выбрано";
     public const string WaitParameters = "У ожидания нет параметров.";
-    public const string Reset = "Сброс демо";
     public const string Health = "{0} / {1} ОЗ";
     public const string HealthHelp = "Здоровье: {0}. При нуле боец проигрывает.";
     public const string HealthName = "Здоровье: {0}";
