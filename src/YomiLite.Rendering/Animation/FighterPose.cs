@@ -56,6 +56,43 @@ internal static class FighterPoses
             RearShin = -45
         };
 
+    private static readonly JointAngles PunchWindupAngles =
+        JointAngles.Idle with
+        {
+            Spine = 105,
+            Neck = -10,
+
+            FrontUpperArm = 115,
+            FrontForearm = 120,
+
+            RearUpperArm = -120,
+            RearForearm = 100,
+
+            FrontThigh = -155,
+            FrontShin = -40,
+
+            RearThigh = 165,
+            RearShin = -40
+        };
+
+    private static readonly PoseClip PunchClip = new(
+        new PoseKeyframe(0.0, IdleAngles),
+
+        new PoseKeyframe(
+            6.0 / 36.0,
+            PunchWindupAngles),
+
+        new PoseKeyframe(
+            12.0 / 36.0,
+            AttackAngles),
+
+        new PoseKeyframe(
+            18.0 / 36.0,
+            AttackAngles),
+
+        new PoseKeyframe(1.0, IdleAngles)
+    );
+
     private static readonly JointAngles BlockAngles =
         JointAngles.Idle with
         {
@@ -137,13 +174,25 @@ internal static class FighterPoses
     /// Возвращает промежуточную позу.
     /// Степень завершённости перехода: от 0 до 1.
     /// </summary>
-
     public static SkeletonPose Get(
         FighterPoseKind from,
         FighterPoseKind to,
         double progress,
-        int walkFrame = -1)
+        int walkFrame = -1,
+        double attackProgress = -1.0)
     {
+        // Покадровая анимация атаки.
+        if (to == FighterPoseKind.Attack &&
+            double.IsFinite(attackProgress) &&
+            attackProgress >= 0.0)
+        {
+            JointAngles attackAngles =
+                PunchClip.Sample(attackProgress);
+
+            return Create(attackAngles);
+        }
+
+        // Прежняя система переходов между позами.
         if (from == to ||
             !double.IsFinite(progress) ||
             progress >= 1.0)
@@ -169,7 +218,6 @@ internal static class FighterPoses
 
         return Create(angles);
     }
-
 
     private static SkeletonPose Create(JointAngles angles)
     {

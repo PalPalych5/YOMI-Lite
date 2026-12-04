@@ -16,5 +16,7 @@ public readonly record struct RenderFighter(
 
     double PoseBlend = 1.0,
 
-    int WalkFrame = -1
+    int WalkFrame = -1,
+
+    double AttackProgress = -1.0
 );

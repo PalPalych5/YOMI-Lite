@@ -45,6 +45,8 @@ public static class DemoFrameProvider
         FighterPoseKind from1 = FighterPoseKind.Idle;
         FighterPoseKind from2 = FighterPoseKind.Idle;
 
+        double attackProgress1 = -1.0;
+
         if (frameIndex < 60)
         {
             double t = frameIndex / 60.0;
@@ -91,12 +93,23 @@ public static class DemoFrameProvider
             from1 = FighterPoseKind.Move;
             from2 = FighterPoseKind.Move;
 
-            pose1 = FighterPoseKind.Attack;
+            pose1 = FighterPoseKind.Idle;
             pose2 = FighterPoseKind.Block;
+
+            // Первые 12 кадров — остановка после ходьбы.
+            // Затем 36 кадров — анимация удара.
+            if (frameIndex >= 192 &&
+                frameIndex <= 228)
+            {
+                pose1 = FighterPoseKind.Attack;
+
+                attackProgress1 =
+                    (frameIndex - 192) / 36.0;
+            }
         }
         else if (frameIndex < 300)
         {
-            from1 = FighterPoseKind.Attack;
+            from1 = FighterPoseKind.Idle;
             from2 = FighterPoseKind.Block;
 
             pose1 = FighterPoseKind.Idle;
@@ -148,7 +161,8 @@ public static class DemoFrameProvider
                 Pose: pose1,
                 FromPose: from1,
                 PoseBlend: from1 == pose1 ? 1.0 : blend,
-                WalkFrame: walkFrame1),
+                WalkFrame: walkFrame1,
+                AttackProgress: attackProgress1),
 
             Player2: new RenderFighter(
                 x2,

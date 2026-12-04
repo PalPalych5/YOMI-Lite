@@ -32,6 +32,7 @@ public sealed class FighterRenderer
         FighterPoseKind fromPose,
         double poseBlend,
         int walkFrame,
+        double attackProgress,
         bool isPlayerOne)
 
     {
@@ -53,7 +54,8 @@ public sealed class FighterRenderer
                                             fromPose,
                                             poseKind,
                                             poseBlend,
-                                            walkFrame);
+                                            walkFrame,
+                                            attackProgress);
 
         // Голова.
         context.DrawEllipse(
