@@ -15,6 +15,15 @@
     <SolidColorBrush x:Key="BattleReadyHover">#F1C55D</SolidColorBrush>
     <SolidColorBrush x:Key="BattleReadyPressed">#C49326</SolidColorBrush>
 
+    <SolidColorBrush x:Key="BattleSpecial">#D5B4F2</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleHandoffSurface">#2C2418</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleHandoffHover">#4A371D</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePickerSurface">#222C38</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePlayerOneHealth">#397E9D</SolidColorBrush>
+    <SolidColorBrush x:Key="BattlePlayerTwoHealth">#AC5369</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleHealthText">#EEF2F7</SolidColorBrush>
+    <SolidColorBrush x:Key="BattleOnReady">#10141B</SolidColorBrush>
+
     <FontFamily x:Key="BattleFont">avares://YomiLite.App/Assets/Fonts/Exo2#Exo 2</FontFamily>
     <FontFamily x:Key="BattleClockFont">avares://YomiLite.App/Assets/Fonts/RussoOne#Russo One</FontFamily>
 
@@ -29,7 +38,7 @@
     <ControlTheme x:Key="BattleActionTile" TargetType="RadioButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+        <Setter Property="Foreground" Value="{DynamicResource BattleText}" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <Setter Property="Template">
             <ControlTemplate>
@@ -40,7 +49,7 @@
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           HorizontalContentAlignment="Center" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
                         <PathIcon Name="SelectionMark" Data="{StaticResource BattlePickCorners}"
-                                  Width="38" Height="32" Foreground="{StaticResource BattleReady}"
+                                  Width="38" Height="32" Foreground="{DynamicResource BattleReady}"
                                   HorizontalAlignment="Center" VerticalAlignment="Top"
                                   IsVisible="False" IsHitTestVisible="False" />
                     </Panel>
@@ -51,7 +60,7 @@
             <Setter Property="IsVisible" Value="True" />
         </Style>
         <Style Selector="^:focus-visible">
-            <Setter Property="BorderBrush" Value="{StaticResource BattleSecondaryText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleSecondaryText}" />
         </Style>
         <Style Selector="^:disabled">
             <Setter Property="Opacity" Value="0.45" />
@@ -59,7 +68,7 @@
     </ControlTheme>
 
     <ControlTheme x:Key="BattleCompactAction" TargetType="RadioButton" BasedOn="{StaticResource BattleActionTile}">
-        <Setter Property="Foreground" Value="{StaticResource BattleSecondaryText}" />
+        <Setter Property="Foreground" Value="{DynamicResource BattleSecondaryText}" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -69,7 +78,7 @@
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           HorizontalContentAlignment="Center" VerticalContentAlignment="Top" />
                         <PathIcon Name="SelectionMark" Data="{StaticResource BattlePickCorners}"
-                                  Width="28" Height="24" Foreground="{StaticResource BattleReady}"
+                                  Width="28" Height="24" Foreground="{DynamicResource BattleReady}"
                                   HorizontalAlignment="Center" VerticalAlignment="Top"
                                   IsVisible="False" IsHitTestVisible="False" />
                     </Panel>
@@ -77,10 +86,10 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:pointerover">
-            <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleText}" />
         </Style>
         <Style Selector="^:checked">
-            <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleText}" />
         </Style>
     </ControlTheme>
 
@@ -98,7 +107,7 @@
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
                         <PathIcon Name="SelectionMark" Data="{StaticResource BattlePickCorners}"
-                                  Width="31" Height="25" Foreground="{StaticResource BattleReady}"
+                                  Width="31" Height="25" Foreground="{DynamicResource BattleReady}"
                                   IsVisible="False" IsHitTestVisible="False" />
                     </Panel>
                 </Border>
@@ -108,7 +117,7 @@
             <Setter Property="IsVisible" Value="True" />
         </Style>
         <Style Selector="^:focus-visible">
-            <Setter Property="BorderBrush" Value="{StaticResource BattleSecondaryText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleSecondaryText}" />
         </Style>
     </ControlTheme>
 
@@ -131,9 +140,9 @@
     </ControlTheme>
 
     <ControlTheme x:Key="BattleButton" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource BattleSecondarySurface}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BattleBorder}" />
-        <Setter Property="Foreground" Value="{StaticResource BattleSecondaryText}" />
+        <Setter Property="Background" Value="{DynamicResource BattleSecondarySurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BattleBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource BattleSecondaryText}" />
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="Template">
             <ControlTemplate>
@@ -149,49 +158,49 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="{StaticResource BattleInteractiveSurface}" />
-            <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+            <Setter Property="Background" Value="{DynamicResource BattleInteractiveSurface}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleText}" />
         </Style>
         <Style Selector="^:pressed">
-            <Setter Property="Background" Value="{StaticResource BattleSurface}" />
+            <Setter Property="Background" Value="{DynamicResource BattleSurface}" />
         </Style>
         <Style Selector="^:focus-visible">
-            <Setter Property="BorderBrush" Value="{StaticResource BattleText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleText}" />
         </Style>
     </ControlTheme>
 
     <ControlTheme x:Key="BattleLockIn" TargetType="Button" BasedOn="{StaticResource BattleButton}">
-        <Setter Property="Background" Value="{StaticResource BattleReady}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BattleReady}" />
-        <Setter Property="Foreground" Value="{StaticResource Battlefield}" />
+        <Setter Property="Background" Value="{DynamicResource BattleReady}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BattleReady}" />
+        <Setter Property="Foreground" Value="{DynamicResource BattleOnReady}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="MinHeight" Value="34" />
         <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="{StaticResource BattleReadyHover}" />
-            <Setter Property="Foreground" Value="{StaticResource Battlefield}" />
+            <Setter Property="Background" Value="{DynamicResource BattleReadyHover}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleOnReady}" />
         </Style>
         <Style Selector="^:pressed">
-            <Setter Property="Background" Value="{StaticResource BattleReadyPressed}" />
+            <Setter Property="Background" Value="{DynamicResource BattleReadyPressed}" />
         </Style>
         <Style Selector="^:disabled">
-            <Setter Property="Background" Value="{StaticResource BattleInteractiveSurface}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BattleBorder}" />
-            <Setter Property="Foreground" Value="{StaticResource BattleMutedText}" />
+            <Setter Property="Background" Value="{DynamicResource BattleInteractiveSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleMutedText}" />
         </Style>
     </ControlTheme>
     <ControlTheme x:Key="BattleConfirm" TargetType="Button" BasedOn="{StaticResource BattleButton}">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{StaticResource BattleReady}" />
-        <Setter Property="Foreground" Value="{StaticResource BattleReady}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BattleReady}" />
+        <Setter Property="Foreground" Value="{DynamicResource BattleReady}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="MinHeight" Value="34" />
         <Style Selector="^:disabled">
-            <Setter Property="BorderBrush" Value="{StaticResource BattleBorder}" />
-            <Setter Property="Foreground" Value="{StaticResource BattleMutedText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleMutedText}" />
         </Style>
     </ControlTheme>
     <ControlTheme x:Key="BattleSwitch" TargetType="ToggleButton">
-        <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+        <Setter Property="Foreground" Value="{DynamicResource BattleText}" />
         <Setter Property="Padding" Value="3" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Template">
@@ -200,9 +209,9 @@
                         Padding="{TemplateBinding Padding}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Border Width="27" Height="14" VerticalAlignment="Center" BorderThickness="1"
-                                BorderBrush="{StaticResource BattleMutedText}" Padding="2">
+                                BorderBrush="{DynamicResource BattleMutedText}" Padding="2">
                             <Border Name="Thumb" Width="8" Height="8" HorizontalAlignment="Left"
-                                    Background="{StaticResource BattleSecondaryText}" />
+                                    Background="{DynamicResource BattleSecondaryText}" />
                         </Border>
                         <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                                           Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
@@ -212,13 +221,13 @@
         </Setter>
         <Style Selector="^:checked /template/ Border#Thumb">
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Background" Value="{StaticResource BattleReady}" />
+            <Setter Property="Background" Value="{DynamicResource BattleReady}" />
         </Style>
         <Style Selector="^:focus-visible">
-            <Setter Property="BorderBrush" Value="{StaticResource BattleReady}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleReady}" />
         </Style>
         <Style Selector="^:pointerover">
-            <Setter Property="Foreground" Value="{StaticResource BattleReady}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleReady}" />
         </Style>
     </ControlTheme>
     <StreamGeometry x:Key="BattleBurstMark">M8 0L10 5 15 2 13 7 18 9 13 11 15 16 10 13 8 18 6 13 1 16 3 11 0 9 3 7 1 2 6 5Z</StreamGeometry>
@@ -227,13 +236,13 @@
         <Setter Property="MinHeight" Value="42" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Padding" Value="12,4" />
-        <Setter Property="Background" Value="#2C2418" />
+        <Setter Property="Background" Value="{DynamicResource BattleHandoffSurface}" />
         <Style Selector="^:disabled">
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="^:pointerover:enabled">
-            <Setter Property="Background" Value="#4A371D" />
-            <Setter Property="Foreground" Value="{StaticResource BattleReady}" />
+            <Setter Property="Background" Value="{DynamicResource BattleHandoffHover}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleReady}" />
         </Style>
     </ControlTheme>
 </ResourceDictionary>

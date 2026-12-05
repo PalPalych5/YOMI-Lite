@@ -6,6 +6,7 @@ using ReactiveUI;
 namespace YomiLite.App.ViewModels;
 
 public enum DisplayMode { Maximized, Fullscreen, Windowed }
+public enum BattleTheme { Dark, Black, Light }
 
 public sealed class MainViewModel : ViewModelBase
 {
@@ -19,13 +20,50 @@ public sealed class MainViewModel : ViewModelBase
 
     private bool _showActionNames;
     private DisplayMode _displayMode;
+    private BattleTheme _theme;
+    private bool _showArenaGrid;
 
     public MainViewModel()
     {
         var settings = LoadSettings();
         _showActionNames = settings.ShowActionNames;
         _displayMode = settings.Mode;
+        _theme = Enum.IsDefined(settings.Theme) ? settings.Theme : BattleTheme.Dark;
+        _showArenaGrid = settings.ShowArenaGrid ?? true;
     }
+
+    public BattleTheme Theme
+    {
+        get => _theme;
+        set
+        {
+            if (_theme == value) return;
+            this.RaiseAndSetIfChanged(ref _theme, value);
+            this.RaisePropertyChanged(nameof(ThemeLabel));
+            SaveSettings();
+        }
+    }
+
+    public string ThemeLabel => Theme switch
+    {
+        BattleTheme.Black => "Чёрная",
+        BattleTheme.Light => "Светлая",
+        _ => "Тёмная"
+    };
+
+    public bool ShowArenaGrid
+    {
+        get => _showArenaGrid;
+        set
+        {
+            if (_showArenaGrid == value) return;
+            this.RaiseAndSetIfChanged(ref _showArenaGrid, value);
+            this.RaisePropertyChanged(nameof(ArenaGridLabel));
+            SaveSettings();
+        }
+    }
+
+    public string ArenaGridLabel => ShowArenaGrid ? "Включена" : "Выключена";
 
     public DisplayMode DisplayMode
     {
@@ -48,7 +86,8 @@ public sealed class MainViewModel : ViewModelBase
 
     public string ActionNamesLabel => ShowActionNames ? "Включены" : "Выключены";
 
-    private sealed record DisplaySettings(bool ShowActionNames, DisplayMode Mode);
+    private sealed record DisplaySettings(bool ShowActionNames, DisplayMode Mode,
+        BattleTheme Theme = BattleTheme.Dark, bool? ShowArenaGrid = null);
     private bool _isSettingsOpen;
 
     public bool IsSettingsOpen
@@ -82,7 +121,7 @@ public sealed class MainViewModel : ViewModelBase
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-            File.WriteAllText(SettingsPath + ".tmp", JsonSerializer.Serialize(new DisplaySettings(ShowActionNames, DisplayMode)));
+            File.WriteAllText(SettingsPath + ".tmp", JsonSerializer.Serialize(new DisplaySettings(ShowActionNames, DisplayMode, Theme, ShowArenaGrid)));
             File.Move(SettingsPath + ".tmp", SettingsPath, overwrite: true);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
