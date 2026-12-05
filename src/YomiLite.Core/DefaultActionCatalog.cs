@@ -7,7 +7,7 @@ namespace YomiLite.Core
    /// <summary>
    /// Начальный каталог приёмов и действий.
    /// </summary>
-   public sealed class DefaultActionCatalog
+   public sealed class DefaultActionCatalog : IActionCatalog
    {
       private static readonly IReadOnlyList<MoveDirection> ForwardBackward =
           new[] { MoveDirection.Forward, MoveDirection.Backward };
@@ -32,7 +32,7 @@ namespace YomiLite.Core
          // TODO: Шаг Wait.
          var list = new List<ActionDefinition> { };
 
-         _ordered = list.AsReadOnly();
+         _ordered = ImmutableHelpers.Freeze(list);
          _actions = list.ToDictionary(a => a.Id, StringComparer.Ordinal);
       }
 

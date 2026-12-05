@@ -1,5 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using System.Collections.Immutable;
 
 namespace YomiLite.Core
 {
@@ -8,6 +8,10 @@ namespace YomiLite.Core
    /// </summary>
    public sealed record AvailableChoice
    {
+      private readonly IReadOnlyList<MoveDirection> _allowedDirections = ImmutableArray<MoveDirection>.Empty;
+      private readonly IReadOnlyList<MoveIntensity> _allowedIntensities = ImmutableArray<MoveIntensity>.Empty;
+      private readonly IReadOnlyList<DIDirection> _allowedDIDirections = ImmutableArray<DIDirection>.Empty;
+
       public required ChoiceKind Kind { get; init; }
       public ActionDefinition? Action { get; init; }
       public required string DisplayName { get; init; }
@@ -17,9 +21,24 @@ namespace YomiLite.Core
       public UnavailableReason UnavailableReason { get; init; } = UnavailableReason.None;
       public string? UnavailableMessage { get; init; }
 
-      public IReadOnlyList<MoveDirection> AllowedDirections { get; init; } = Array.Empty<MoveDirection>();
-      public IReadOnlyList<MoveIntensity> AllowedIntensities { get; init; } = Array.Empty<MoveIntensity>();
-      public IReadOnlyList<DIDirection> AllowedDIDirections { get; init; } = Array.Empty<DIDirection>();
+      public IReadOnlyList<MoveDirection> AllowedDirections
+      {
+         get => _allowedDirections;
+         init => _allowedDirections = ImmutableHelpers.Freeze(value);
+      }
+
+      public IReadOnlyList<MoveIntensity> AllowedIntensities
+      {
+         get => _allowedIntensities;
+         init => _allowedIntensities = ImmutableHelpers.Freeze(value);
+      }
+
+      public IReadOnlyList<DIDirection> AllowedDIDirections
+      {
+         get => _allowedDIDirections;
+         init => _allowedDIDirections = ImmutableHelpers.Freeze(value);
+      }
+
       public bool CanArmFreeCancel { get; init; }
    }
 }

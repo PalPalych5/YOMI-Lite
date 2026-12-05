@@ -21,13 +21,19 @@ namespace YomiLite.Core
    }
 
    /// <summary>
-   /// Внутреннее авторитетное состояние одного бойца в симуляции (начальное).
+   /// Внутреннее авторитетное состояние одного бойца в симуляции.
    /// </summary>
    public sealed class FighterState
    {
       public PlayerId Id { get; set; }
 
+      /// <summary>
+      /// Нижняя центральная точка привязки персонажа в мировых координатах.
+      /// На земле Position.Y равен Arena.FloorY; в воздухе Position.Y — мировая координата этой же точки.
+      /// Локальные Hitbox и Hurtbox задаются относительно этой точки.
+      /// </summary>
       public IntVector2 Position { get; set; } = IntVector2.Zero;
+
       public IntVector2 Velocity { get; set; } = IntVector2.Zero;
       public FacingDirection Facing { get; set; } = FacingDirection.Right;
       public bool Grounded { get; set; } = true;
@@ -43,12 +49,24 @@ namespace YomiLite.Core
       public int AirOptionsRemaining { get; set; } = SimulationConstants.DefaultMaxAirOptions;
 
       public string? CurrentMoveId { get; set; }
+
+      /// <summary>
+      /// Кадр выполнения текущего приёма. Отсчитывается с 0 от начала приёма, а не от начала его отдельной фазы.
+      /// </summary>
       public int MoveFrame { get; set; }
+
       public MovePhase MovePhase { get; set; } = MovePhase.None;
       public MoveDirection CurrentMoveDirection { get; set; } = MoveDirection.Neutral;
       public MoveIntensity CurrentMoveIntensity { get; set; } = MoveIntensity.Medium;
       public bool IsFreeCancelArmed { get; set; }
       public bool FreeCancelOfferedInCurrentWindow { get; set; }
+
+      /// <summary>
+      /// Счётчик кадров текущего визуального состояния (AnimationState).
+      /// Сбрасывается в 0 при смене AnimationState или перезапуске действия/реакции;
+      /// увеличивается на 1 за каждый игровой кадр; не меняется во время паузы.
+      /// </summary>
+      public int StateFrame { get; set; }
 
       public int HitstunFrames { get; set; }
       public int BlockstunFrames { get; set; }
@@ -66,9 +84,7 @@ namespace YomiLite.Core
           HitstunFrames <= 0 &&
           BlockstunFrames <= 0 &&
           !IsKnockedDown;
-      /// <summary>
-      /// Создание нового бойца.
-      /// </summary>
+
       public FighterState Clone() => new()
       {
          Id = Id,
@@ -90,6 +106,7 @@ namespace YomiLite.Core
          CurrentMoveIntensity = CurrentMoveIntensity,
          IsFreeCancelArmed = IsFreeCancelArmed,
          FreeCancelOfferedInCurrentWindow = FreeCancelOfferedInCurrentWindow,
+         StateFrame = StateFrame,
          HitstunFrames = HitstunFrames,
          BlockstunFrames = BlockstunFrames,
          KnockdownFrames = KnockdownFrames,
