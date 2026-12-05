@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="YomiLite.App.Views.SettingSelector"
+             x:Name="Row" Focusable="True" FocusAdorner="{x:Null}"
+             AutomationProperties.Name="{Binding #Row.Label}"
+             AutomationProperties.ItemStatus="{Binding #Row.Value}">
+    <UserControl.Resources>
+        <ControlTheme x:Key="SettingArrow" TargetType="Button">
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{StaticResource BattleReady}" />
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Foreground" Value="{StaticResource BattleReadyHover}" />
+            </Style>
+            <Style Selector="^:pressed">
+                <Setter Property="Foreground" Value="{StaticResource BattleReadyPressed}" />
+            </Style>
+        </ControlTheme>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="TextBlock.setting-label.active">
+            <Setter Property="Foreground" Value="{StaticResource BattleReady}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid ColumnDefinitions="*,Auto" MinHeight="44">
+        <TextBlock Text="{Binding #Row.Label}" Classes="setting-label" Classes.active="{Binding #Row.IsFocused}" FontSize="16" FontWeight="SemiBold"
+                   VerticalAlignment="Center" />
+        <Border Grid.Column="1" Padding="1">
+            <Grid ColumnDefinitions="Auto,156,Auto">
+                <Button Theme="{StaticResource SettingArrow}" Focusable="False" Click="OnPrevious"
+                        AutomationProperties.Name="{Binding #Row.Label, StringFormat='{}{0}: предыдущее значение'}">
+                    <Path Data="M 8,0 L 1,7 L 8,14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="2" />
+                </Button>
+                <TextBlock Grid.Column="1" Text="{Binding #Row.Value}" FontSize="16" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{StaticResource BattleReady}" />
+                <Button Grid.Column="2" Theme="{StaticResource SettingArrow}" Focusable="False" Click="OnNext"
+                        AutomationProperties.Name="{Binding #Row.Label, StringFormat='{}{0}: следующее значение'}">
+                    <Path Data="M 1,0 L 8,7 L 1,14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="2" />
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
