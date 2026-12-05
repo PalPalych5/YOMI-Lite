@@ -1,4 +1,4 @@
-﻿
+
 using Avalonia;
 
 namespace YomiLite.Rendering.Geometry;
@@ -9,6 +9,13 @@ namespace YomiLite.Rendering.Geometry;
 /// </summary>
 public readonly struct CoordinateTransform
 {
+    // Keep the full floor stroke inside the viewport.
+    private const double FloorStrokeMargin = 1;
+    private const double DefaultVisibleWidth = 14;
+    private const double DefaultVisibleHeight = 8.75;
+    public const double MinZoom = 0.55;
+    public const double MaxZoom = 1.7;
+
     // Мировые параметры арены.
     public double WorldLeft { get; }
     public double WorldRight { get; }
@@ -37,6 +44,14 @@ public readonly struct CoordinateTransform
         ArenaWidth * Scale,
         ArenaHeight * Scale);
 
+    public Rect VisibleWorldBounds { get; }
+
+    public static CoordinateTransform ForViewport(
+        Size viewport, double worldLeft, double worldRight, double worldFloorY, double visibleHeight,
+        double horizontalPan = 0, double zoom = 1) =>
+        new(viewport, worldLeft, worldRight, worldFloorY, visibleHeight, padding: 0,
+            anchorFloor: true, horizontalPan, zoom);
+
     // Совместимость с существующим демонстрационным режимом.
     public CoordinateTransform(
         Size viewport,
@@ -61,6 +76,13 @@ public readonly struct CoordinateTransform
         double worldFloorY,
         double visibleHeight,
         double padding = 24)
+        : this(viewport, worldLeft, worldRight, worldFloorY, visibleHeight, padding, anchorFloor: false, horizontalPan: 0, zoom: 1)
+    {
+    }
+
+    private CoordinateTransform(
+        Size viewport, double worldLeft, double worldRight, double worldFloorY,
+        double visibleHeight, double padding, bool anchorFloor, double horizontalPan, double zoom)
     {
         WorldLeft = worldLeft;
         WorldRight = worldRight;
@@ -70,6 +92,7 @@ public readonly struct CoordinateTransform
         Scale = 0;
         Left = 0;
         Top = 0;
+        VisibleWorldBounds = default;
 
         double width = worldRight - worldLeft;
 
@@ -97,14 +120,33 @@ public readonly struct CoordinateTransform
             return;
         }
 
-        Scale = Math.Min(
-            availableWidth / width,
-            availableHeight / visibleHeight);
+        var cameraHeight = anchorFloor
+            ? availableHeight - Math.Min(FloorStrokeMargin, availableHeight / 2)
+            : availableHeight;
+        Scale = anchorFloor
+            ? Math.Min(availableWidth / DefaultVisibleWidth, cameraHeight / DefaultVisibleHeight) *
+              (double.IsFinite(zoom) ? Math.Clamp(zoom, MinZoom, MaxZoom) : 1)
+            : Math.Min(availableWidth / width, cameraHeight / visibleHeight);
 
-        Left = (viewport.Width - width * Scale) / 2;
+        var pan = double.IsFinite(horizontalPan) ? horizontalPan : 0;
+        Left = (viewport.Width - width * Scale) / 2 - pan * Scale;
 
-        Top = (viewport.Height -
-            visibleHeight * Scale) / 2;
+        var sceneHeight = visibleHeight * Scale;
+        Top = anchorFloor
+            ? cameraHeight - sceneHeight
+            : (viewport.Height - sceneHeight) / 2;
+
+        if (IsValid)
+        {
+            var bottomLeft = ToWorld(new Point(0, viewport.Height));
+            double visibleWorldWidth = viewport.Width / Scale;
+            double visibleWorldHeight = viewport.Height / Scale;
+            if (double.IsFinite(bottomLeft.X + visibleWorldWidth) &&
+                double.IsFinite(bottomLeft.Y + visibleWorldHeight))
+            {
+                VisibleWorldBounds = new Rect(bottomLeft, new Size(visibleWorldWidth, visibleWorldHeight));
+            }
+        }
     }
 
     // Мировые координаты -> экранные.
