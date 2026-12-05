@@ -21,8 +21,8 @@ namespace YomiLite.Core
       private static readonly IReadOnlyList<MoveIntensity> LowHigh =
           new[] { MoveIntensity.Low, MoveIntensity.High };
 
-      private static readonly IReadOnlyList<TimedBox> DefaultStandingHurtbox =
-          new[] { new TimedBox(0, 120, new IntRect(-250, 0, 500, 1800)) };
+      private static readonly IReadOnlyList<TimedBox> DefaultStandingHurtboxTimeline =
+          new[] { new TimedBox(0, 120, SimulationConstants.DefaultStandingHurtbox) };
 
       private readonly Dictionary<string, ActionDefinition> _actions;
       private readonly IReadOnlyList<ActionDefinition> _ordered;
