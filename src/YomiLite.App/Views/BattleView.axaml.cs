@@ -16,10 +16,29 @@ public partial class BattleView : UserControl
 {
     private bool _confirmOnSpaceRelease;
     private IPointer? _movementPointer;
+    private IPointer? _cameraPointer;
+    private double _cameraPointerX;
+    private bool _cameraDragged;
 
     public BattleView()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, OnCancelKey, RoutingStrategies.Tunnel);
+        BattleSceneHost.PointerMoved += OnArenaPointerMoved;
+        BattleSceneHost.PointerWheelChanged += (_, e) =>
+        {
+            if (e.Delta.Y == 0)
+                return;
+            BattleScene.ZoomAt(e.Delta.Y, e.GetPosition(BattleSceneHost).X);
+            e.Handled = true;
+        };
+        BattleSceneHost.PointerReleased += OnArenaPointerReleased;
+        BattleSceneHost.PointerCaptureLost += (_, e) =>
+        {
+            if (_cameraPointer == e.Pointer)
+                _cameraPointer = null;
+        };
+        DataContextChanged += (_, _) => BattleScene.ResetCamera();
         MovementAxis.AddHandler(PointerPressedEvent, BeginMovementDrag, RoutingStrategies.Tunnel);
         MovementAxis.AddHandler(PointerMovedEvent, DragMovement, RoutingStrategies.Tunnel);
         MovementAxis.AddHandler(PointerReleasedEvent, EndMovementDrag, RoutingStrategies.Tunnel);
@@ -104,6 +123,71 @@ public partial class BattleView : UserControl
     private void OnArenaPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         Focus(NavigationMethod.Pointer);
+        if (_cameraPointer is not null || e.Pointer.Type != PointerType.Mouse ||
+            !e.GetCurrentPoint(BattleSceneHost).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (e.ClickCount == 2)
+        {
+            BattleScene.ResetCamera();
+            e.Handled = true;
+            return;
+        }
+
+        _cameraPointer = e.Pointer;
+        _cameraPointerX = e.GetPosition(BattleSceneHost).X;
+        _cameraDragged = false;
+        e.Pointer.Capture(BattleSceneHost);
+        e.Handled = true;
+    }
+
+    private void OnArenaPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (e.Pointer != _cameraPointer || BattleSceneHost.Bounds.Width <= 0)
+            return;
+
+        var x = e.GetPosition(BattleSceneHost).X;
+        var delta = x - _cameraPointerX;
+        if (!_cameraDragged && Math.Abs(delta) < 3)
+            return;
+
+        _cameraDragged = true;
+        BattleScene.PanBy(delta);
+        _cameraPointerX = x;
+        e.Handled = true;
+    }
+
+    private void OnArenaPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.Pointer != _cameraPointer || e.InitialPressMouseButton != MouseButton.Left)
+            return;
+
+        _cameraPointer = null;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    private void OnResetCamera(object? sender, RoutedEventArgs e)
+    {
+        BattleScene.ResetCamera();
+        Focus();
+    }
+
+    private void OnCancelKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+
+        _confirmOnSpaceRelease = false;
+        var closedTooltip = CloseTooltips();
+        if (DataContext is BattleViewModel battle && battle.CancelCurrentSelection())
+            Focus();
+        else if (!closedTooltip)
+            MenuRequested?.Invoke(this, e);
+
+        e.Handled = true;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -113,11 +197,9 @@ public partial class BattleView : UserControl
             _confirmOnSpaceRelease = DataContext is BattleViewModel { CanLockIn: true };
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape)
+        else if (e.Key == Key.Home && IsFocused)
         {
-            _confirmOnSpaceRelease = false;
-            if (!CloseTooltips())
-                MenuRequested?.Invoke(this, e);
+            BattleScene.ResetCamera();
             e.Handled = true;
         }
 

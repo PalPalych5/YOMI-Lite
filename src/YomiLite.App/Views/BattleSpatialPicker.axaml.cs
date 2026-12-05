@@ -18,10 +18,14 @@ public partial class BattleSpatialPicker : UserControl
     private const double DiRingRadius = 32;
     private const double DiNodeRadius = 23;
     private const double DiNeutralRadius = 9;
-    private const double JumpScale = 0.77;
+    private const double JumpScale = 0.52;
     private const double JumpRadius = 72 * JumpScale;
+    private const double JumpWidth = 96;
+    private const double JumpHeight = 48;
+    private const double JumpTargetWidth = 26;
+    private const double JumpTargetHeight = 24;
     private static Point DiCenter => new(DiSize / 2, DiSize / 2);
-    private static Point JumpCenter => new(84 * JumpScale, 82 * JumpScale);
+    private static Point JumpCenter => new(JumpWidth / 2, 44);
 
     public static readonly StyledProperty<IEnumerable<SpatialOption>?> ItemsSourceProperty =
         AvaloniaProperty.Register<BattleSpatialPicker, IEnumerable<SpatialOption>?>(nameof(ItemsSource));
@@ -50,7 +54,15 @@ public partial class BattleSpatialPicker : UserControl
     public BattleSpatialPicker()
     {
         InitializeComponent();
-        JumpGate.RenderTransform = new ScaleTransform(JumpScale, JumpScale);
+        var jumpGate = new StreamGeometry();
+        using (var context = jumpGate.Open())
+        {
+            context.BeginFigure(new Point(JumpCenter.X - JumpRadius, JumpCenter.Y), isFilled: true);
+            context.ArcTo(new Point(JumpCenter.X + JumpRadius, JumpCenter.Y),
+                new Size(JumpRadius, JumpRadius), 0, false, SweepDirection.Clockwise);
+            context.EndFigure(isClosed: true);
+        }
+        JumpGate.Data = jumpGate;
         AddHandler(PointerPressedEvent, BeginDrag, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, Drag, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, EndDrag, RoutingStrategies.Tunnel);
@@ -111,8 +123,10 @@ public partial class BattleSpatialPicker : UserControl
             .ThenBy(option => option.X)
             .ToArray();
 
-        Positions.Width = IsRadial ? DiSize : 168 * JumpScale;
-        Positions.Height = IsRadial ? DiSize : 90 * JumpScale;
+        Positions.Width = IsRadial ? DiSize : JumpWidth;
+        Positions.Height = IsRadial ? DiSize : JumpHeight;
+        JumpGate.Width = Vector.Width = Positions.Width;
+        JumpGate.Height = Vector.Height = Positions.Height;
         CompassRing.IsVisible = IsRadial;
         CompassRing.Width = CompassRing.Height = 2 * DiRingRadius;
         Canvas.SetLeft(CompassRing, DiCenter.X - DiRingRadius);
@@ -124,10 +138,11 @@ public partial class BattleSpatialPicker : UserControl
         {
             var node = new RadioButton
             {
-                Width = IsRadial ? 18 : 24,
-                Height = IsRadial ? 18 : 20
+                Width = IsRadial ? 18 : JumpTargetWidth,
+                Height = IsRadial ? 18 : JumpTargetHeight
             };
             node.Classes.Add("spatial-node");
+            node.Classes.Set("neutral", IsRadial && option.X == 1 && option.Y == 1);
             AutomationProperties.SetName(node, option.Name);
             ToolTip.SetTip(node, option.Name);
             ToolTip.SetPlacement(node, PlacementMode.Top);
@@ -141,7 +156,7 @@ public partial class BattleSpatialPicker : UserControl
                 }
             };
             node.LostFocus += (_, _) => ToolTip.SetIsOpen(node, false);
-            node.AddHandler(KeyDownEvent, (_, args) => MoveFocus(option, node, args), RoutingStrategies.Tunnel);
+            node.AddHandler(KeyDownEvent, (_, args) => MoveFocus(option, args), RoutingStrategies.Tunnel);
 
             var position = GetNodePosition(option);
             Canvas.SetLeft(node, position.X - node.Width / 2);
@@ -157,10 +172,10 @@ public partial class BattleSpatialPicker : UserControl
     {
         if (_dragPointer is not null || _nodes.Count == 0) return;
         var point = e.GetPosition(Positions);
-        var inside = IsRadial
+        var insideGate = IsRadial
             ? DistanceSquared(point, DiCenter) <= DiRingRadius * DiRingRadius
             : point.Y <= JumpCenter.Y && DistanceSquared(point, JumpCenter) <= JumpRadius * JumpRadius;
-        if (!inside) return;
+        if (!insideGate && !_nodes.Values.Any(node => node.Bounds.Contains(point))) return;
 
         var properties = e.GetCurrentPoint(Positions).Properties;
         if (IsRadial && properties.IsRightButtonPressed)
@@ -225,9 +240,13 @@ public partial class BattleSpatialPicker : UserControl
         if (!IsRadial)
         {
             var direction = (option.X - 1) * (IsMirrored ? -1 : 1);
-            return option.Y == 0
-                ? new Point((84 + direction * 46) * JumpScale, (direction == 0 ? 21 : 38) * JumpScale)
-                : new Point((84 + direction * 31) * JumpScale, (direction == 0 ? 48 : 59) * JumpScale);
+            // Inset the outer nodes so the 12 px selected markers stay inside the jump arc.
+            var horizontalOffset = option.Y == 0 ? 38 : 29;
+            var heightAboveFloor = option.Y == 0
+                ? (direction == 0 ? 52 : 38)
+                : (direction == 0 ? 29 : 18);
+            return new Point(JumpCenter.X + direction * horizontalOffset * JumpScale,
+                JumpCenter.Y - heightAboveFloor * JumpScale);
         }
 
         var x = option.X - 1;
@@ -237,19 +256,8 @@ public partial class BattleSpatialPicker : UserControl
             new Point(DiCenter.X + x * DiNodeRadius / distance, DiCenter.Y + y * DiNodeRadius / distance);
     }
 
-    private void MoveFocus(SpatialOption current, RadioButton node, KeyEventArgs args)
+    private void MoveFocus(SpatialOption current, KeyEventArgs args)
     {
-        if (args.Key == Key.Escape)
-        {
-            if (ToolTip.GetIsOpen(node))
-            {
-                ToolTip.SetIsOpen(node, false);
-                args.Handled = true;
-            }
-
-            return;
-        }
-
         var (dx, dy) = args.Key switch
         {
             Key.Left => (-1, 0),
@@ -283,13 +291,11 @@ public partial class BattleSpatialPicker : UserControl
     private void UpdateChecks()
     {
         var selection = SelectedItem;
-        Vector.IsVisible = selection is not null && _nodes.ContainsKey(selection);
-        if (selection is not null)
-        {
-            Vector.EndPoint = GetNodePosition(selection);
-            Vector.IsVisible &= Vector.EndPoint != Vector.StartPoint;
-        }
-
+        var endpoint = selection is not null && _nodes.ContainsKey(selection)
+            ? GetNodePosition(selection)
+            : Vector.StartPoint;
+        Vector.EndPoint = endpoint;
+        Vector.IsVisible = endpoint != Vector.StartPoint;
 
         foreach (var (option, node) in _nodes)
         {
