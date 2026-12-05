@@ -1,6 +1,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using YomiLite.Core;
 using YomiLite.Rendering.Controls.Layers;
 using YomiLite.Rendering.Models;
 using YomiLite.Rendering.Geometry;
@@ -69,6 +70,29 @@ public class BattleSceneControl : Grid
         UpdateCamera(Frame);
     }
 
+    /// <summary>
+    /// App-facing frame input. A non-null snapshot is projected to <see cref="Frame"/> through
+    /// <see cref="RenderFrameAdapter"/>; assigning <c>null</c> detaches the snapshot but deliberately
+    /// leaves the last frame visible for stable teardown.
+    /// </summary>
+    public static readonly StyledProperty<FrameSnapshot?> SnapshotProperty =
+        AvaloniaProperty.Register<BattleSceneControl, FrameSnapshot?>(nameof(Snapshot));
+
+    /// <summary>
+    /// App-facing frame input. A non-null value becomes the current <see cref="Frame"/>;
+    /// a null value is a no-op and keeps the last rendered frame.
+    /// </summary>
+    public FrameSnapshot? Snapshot
+    {
+        get => GetValue(SnapshotProperty);
+        set => SetValue(SnapshotProperty, value);
+    }
+
+    /// <summary>
+    /// Low-level rendering input for standalone Rendering development and demonstrations.
+    /// A direct assignment overrides the last projected snapshot until the next non-null
+    /// <see cref="Snapshot"/> assignment.
+    /// </summary>
     public static readonly StyledProperty<RenderFrame> FrameProperty =
         AvaloniaProperty.Register<BattleSceneControl, RenderFrame>(
             nameof(Frame),
@@ -81,6 +105,10 @@ public class BattleSceneControl : Grid
                 Player1: new RenderFighter(-1.5, 0, 1),
                 Player2: new RenderFighter(1.5, 0, -1)));
 
+    /// <summary>
+    /// Low-level rendering input. Setting this property directly overrides the last snapshot
+    /// projection until a new non-null <see cref="Snapshot"/> is assigned.
+    /// </summary>
     public RenderFrame Frame
     {
         get => GetValue(FrameProperty);
@@ -104,6 +132,11 @@ public class BattleSceneControl : Grid
     {
         base.OnPropertyChanged(change);
 
+        // A null snapshot is intentionally a no-op: the last rendered frame remains
+        // visible until the owner supplies another snapshot or a low-level frame.
+        if (change.Property == SnapshotProperty && Snapshot is { } snapshot)
+            ApplySnapshot(snapshot);
+
         if ((change.Property == PaletteProperty || change.Property == ShowGridProperty) && _arenaLayer is not null)
             UpdateCamera(Frame);
 
@@ -114,6 +147,10 @@ public class BattleSceneControl : Grid
         {
             UpdateLayers(change.GetOldValue<RenderFrame>(), Frame);
         }
+    }
+    private void ApplySnapshot(FrameSnapshot snapshot)
+    {
+        SetCurrentValue(FrameProperty, RenderFrameAdapter.FromSnapshot(snapshot));
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
