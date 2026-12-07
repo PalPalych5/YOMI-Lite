@@ -14,8 +14,8 @@ public static class DemoFrameProvider
     public const int FrameCount = 360;
 
     /// <summary>
-    /// Standalone Rendering demo utility for comparing arena widths with the same camera.
-    /// Supported widths are 24, 30 and 36 world units; this does not change Core arena dimensions.
+    /// Автономная демо-утилита Rendering для сравнения ширины арены с одной и той же камерой.
+    /// Поддерживаются значения 24, 30 и 36 игровых единиц; размеры арены Core при этом не меняются.
     /// </summary>
     public static RenderFrame CreateArenaPreview(int width)
     {
@@ -32,7 +32,7 @@ public static class DemoFrameProvider
             Player2: new RenderFighter(1.5, 0, -1));
     }
 
-    // Wide presentation arena for the standalone demo. Core supplies authoritative bounds in a match.
+    // Широкая арена для автономной демонстрации. В реальном матче авторитетные границы задаёт Core.
     private const double DemoWorldLeft = -9;
     private const double DemoWorldRight = 11;
     private const double WorldFloorY = 2;

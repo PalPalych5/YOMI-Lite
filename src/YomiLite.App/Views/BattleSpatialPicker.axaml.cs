@@ -240,7 +240,7 @@ public partial class BattleSpatialPicker : UserControl
         if (!IsRadial)
         {
             var direction = (option.X - 1) * (IsMirrored ? -1 : 1);
-            // Inset the outer nodes so the 12 px selected markers stay inside the jump arc.
+            // Смещаем крайние узлы внутрь, чтобы 12 px маркеры выбора оставались в пределах дуги прыжка.
             var horizontalOffset = option.Y == 0 ? 38 : 29;
             var heightAboveFloor = option.Y == 0
                 ? (direction == 0 ? 52 : 38)

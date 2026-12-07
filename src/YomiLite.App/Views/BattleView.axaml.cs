@@ -208,7 +208,7 @@ public partial class BattleView : UserControl
 
     protected override void OnKeyUp(KeyEventArgs e)
     {
-        // A press that began on a tile or on the handoff page cannot confirm a decision.
+        // Нажатие, начавшееся на плитке действия или на экране передачи хода, не может подтверждать решение.
         if (e.Key == Key.Space)
         {
             if (_confirmOnSpaceRelease && IsFocused && ConfirmDecision.Command?.CanExecute(null) == true)

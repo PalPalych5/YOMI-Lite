@@ -126,7 +126,7 @@ public sealed class MainViewModel : ViewModelBase
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            // The in-memory preferences remain available for this run.
+            // Настройки в памяти остаются доступными до конца текущего запуска.
         }
     }
 

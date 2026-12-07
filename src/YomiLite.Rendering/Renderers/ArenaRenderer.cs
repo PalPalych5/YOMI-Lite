@@ -30,7 +30,7 @@ public static class ArenaRenderer
         var groundY = transform.GroundY;
         context.DrawLine(palette.Ground, new Point(0, groundY), new Point(viewport.Width, groundY));
 
-        // Emphasize the playable stretch of the floor and mark the two side walls.
+        // Выделяем игровую часть пола и отмечаем обе боковые стены.
         context.DrawLine(palette.Boundary, new Point(transform.Left, groundY), new Point(transform.Right, groundY));
         DrawWall(context, palette, transform.Left, groundY);
         DrawWall(context, palette, transform.Right, groundY);

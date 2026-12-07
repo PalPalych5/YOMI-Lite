@@ -7,7 +7,7 @@ using YomiLite.App.ViewModels;
 namespace YomiLite.App;
 
 /// <summary>
-/// Given a view model, returns the corresponding view if possible.
+/// Возвращает представление (View), соответствующее переданной ViewModel, если его удаётся найти.
 /// </summary>
 [RequiresUnreferencedCode(
     "Default implementation of ViewLocator involves reflection which may be trimmed away.",
