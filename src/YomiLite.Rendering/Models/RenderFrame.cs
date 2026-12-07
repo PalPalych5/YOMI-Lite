@@ -5,6 +5,7 @@ namespace YomiLite.Rendering.Models;
 /// Данные, необходимые для отображения одного кадра.
 /// Все координаты выражены в игровых единицах.
 /// Не является игровым состоянием Core.
+/// <paramref name="ArenaHeight"/> — опорная высота представления в Rendering, не физический потолок Core.
 /// </summary>
 public readonly record struct RenderFrame(
     int FrameIndex,

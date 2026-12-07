@@ -1,6 +1,7 @@
 using Avalonia;
 using Xunit;
 using YomiLite.Core;
+using YomiLite.Rendering.Controls;
 using YomiLite.Rendering.Geometry;
 using YomiLite.Rendering.Models;
 
@@ -95,4 +96,81 @@ public sealed class SceneIntegrationTests
         Assert.Equal(-1.5, world.X, 8);
         Assert.Equal(2.25, world.Y, 8);
     }
+
+    [Fact]
+    public void SnapshotAndFrameFollowChangeDrivenAvaloniaSemantics()
+    {
+        var control = new BattleSceneControl();
+        var frameNotifications = 0;
+        var snapshotNotifications = 0;
+        control.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BattleSceneControl.FrameProperty)
+                frameNotifications++;
+            else if (e.Property == BattleSceneControl.SnapshotProperty)
+                snapshotNotifications++;
+        };
+
+        var snapshot1 = CreateSnapshot(frameIndex: 1, p1X: -2000, p2X: 2000);
+        var snapshot2 = CreateSnapshot(frameIndex: 2, p1X: -1000, p2X: 1000);
+        var manualFrame = new RenderFrame(
+            FrameIndex: 99,
+            WorldLeft: -8,
+            WorldRight: 8,
+            WorldFloorY: 0,
+            ArenaHeight: 6,
+            Player1: new RenderFighter(-3, 0, 1),
+            Player2: new RenderFighter(3, 0, -1));
+
+        // 1. Первое присваивание Snapshot проецируется в Frame один раз без повторного входа.
+        control.Snapshot = snapshot1;
+        Assert.Equal(1, control.Frame.FrameIndex);
+        Assert.Equal(-2, control.Frame.Player1.X);
+        Assert.Equal(1, snapshotNotifications);
+        Assert.Equal(1, frameNotifications);
+
+        // 2. Последующее присваивание нового Snapshot обновляет Frame.
+        control.Snapshot = snapshot2;
+        Assert.Equal(2, control.Frame.FrameIndex);
+        Assert.Equal(-1, control.Frame.Player1.X);
+        Assert.Equal(2, snapshotNotifications);
+        Assert.Equal(2, frameNotifications);
+
+        // 3. Прямое присваивание Frame перекрывает отображаемый кадр.
+        control.Frame = manualFrame;
+        Assert.Equal(manualFrame, control.Frame);
+        Assert.Equal(3, frameNotifications);
+
+        // 4. Повторное присваивание того же Snapshot не вызывает PropertyChanged и не перезаписывает Frame.
+        control.Snapshot = snapshot2;
+        Assert.Equal(manualFrame, control.Frame);
+        Assert.Equal(2, snapshotNotifications);
+        Assert.Equal(3, frameNotifications);
+
+        // 5. Повторное присваивание того же значения Frame ничего не делает.
+        control.Frame = manualFrame;
+        Assert.Equal(3, frameNotifications);
+
+        // 6. Snapshot = null сохраняет последний отрисованный Frame без изменений.
+        control.Snapshot = null;
+        Assert.Equal(manualFrame, control.Frame);
+        Assert.Equal(3, snapshotNotifications);
+        Assert.Equal(3, frameNotifications);
+
+        // 7. Восстановление того же Snapshot после null снова проецирует его в Frame.
+        control.Snapshot = snapshot2;
+        Assert.Equal(2, control.Frame.FrameIndex);
+        Assert.Equal(-1, control.Frame.Player1.X);
+        Assert.Equal(4, snapshotNotifications);
+        Assert.Equal(4, frameNotifications);
+    }
+
+    private static FrameSnapshot CreateSnapshot(int frameIndex, int p1X, int p2X) =>
+        new()
+        {
+            FrameIndex = frameIndex,
+            Arena = ArenaState.Default,
+            Player1 = new FighterSnapshot { Position = new(p1X, 0), Facing = FacingDirection.Right },
+            Player2 = new FighterSnapshot { Position = new(p2X, 0), Facing = FacingDirection.Left }
+        };
 }

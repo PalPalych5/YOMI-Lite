@@ -9,8 +9,10 @@ namespace YomiLite.Rendering.Geometry;
 /// </summary>
 public readonly struct CoordinateTransform
 {
-    // Keep the full floor stroke inside the viewport.
+    // Удерживает линию пола целиком внутри области просмотра.
     private const double FloorStrokeMargin = 1;
+    // Базовая рамка кадрирования при zoom = 1 для ForViewport (удерживает постоянный масштаб бойцов при любой ширине арены).
+    // Фактическая видимая область мира вычисляется в VisibleWorldBounds (viewport / Scale).
     private const double DefaultVisibleWidth = 14;
     private const double DefaultVisibleHeight = 8.75;
     public const double MinZoom = 0.55;
@@ -21,7 +23,8 @@ public readonly struct CoordinateTransform
     public double WorldRight { get; }
     public double WorldFloorY { get; }
 
-    // Высота видимой области, а не физическая граница.
+    // Опорная высота представления в Rendering (не физический потолок Core;
+    // используется для WorldTop, ArenaBounds и старых конструкторов с подгонкой под область просмотра, но не задаёт масштаб ForViewport).
     public double ArenaHeight { get; }
 
     public double ArenaWidth => WorldRight - WorldLeft;

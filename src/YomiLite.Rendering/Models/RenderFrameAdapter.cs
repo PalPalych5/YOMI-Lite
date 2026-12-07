@@ -2,10 +2,11 @@ using YomiLite.Core;
 
 namespace YomiLite.Rendering.Models;
 
-/// <summary>Projects the Core snapshot into the coordinate space used by the scene.</summary>
+/// <summary>Проецирует снимок Core в систему координат сцены.</summary>
 public static class RenderFrameAdapter
 {
-    private const double VisibleHeight = 6;
+    // Core.ArenaState не задаёт потолок; это опорная высота представления для RenderFrame.ArenaHeight.
+    private const double DefaultPresentationHeight = 6;
 
     public static RenderFrame FromSnapshot(FrameSnapshot snapshot) =>
         new(
@@ -13,7 +14,7 @@ public static class RenderFrameAdapter
             WorldLeft: ToWorldUnits(snapshot.Arena.LeftBound),
             WorldRight: ToWorldUnits(snapshot.Arena.RightBound),
             WorldFloorY: ToWorldUnits(snapshot.Arena.FloorY),
-            ArenaHeight: VisibleHeight,
+            ArenaHeight: DefaultPresentationHeight,
             Player1: ToRenderFighter(snapshot.Player1),
             Player2: ToRenderFighter(snapshot.Player2));
 

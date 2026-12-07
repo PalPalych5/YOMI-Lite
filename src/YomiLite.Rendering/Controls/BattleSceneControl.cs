@@ -71,16 +71,19 @@ public class BattleSceneControl : Grid
     }
 
     /// <summary>
-    /// App-facing frame input. A non-null snapshot is projected to <see cref="Frame"/> through
-    /// <see cref="RenderFrameAdapter"/>; assigning <c>null</c> detaches the snapshot but deliberately
-    /// leaves the last frame visible for stable teardown.
+    /// Входной снимок кадра для App. При изменении <see cref="Snapshot"/> на новое ненулевое значение
+    /// (<c>!Equals(oldValue, newValue)</c>) он проецируется в <see cref="Frame"/> через
+    /// <see cref="RenderFrameAdapter"/>. Присваивание <c>null</c> ничего не делает и сохраняет последний
+    /// отрисованный кадр для стабильного завершения экрана. Повторное присваивание того же значения
+    /// <see cref="FrameSnapshot"/> не вызывает уведомление Avalonia об изменении свойства и не
+    /// перепроецирует <see cref="Frame"/>. Не смешивайте <see cref="Snapshot"/> и <see cref="Frame"/> в обычной работе.
     /// </summary>
     public static readonly StyledProperty<FrameSnapshot?> SnapshotProperty =
         AvaloniaProperty.Register<BattleSceneControl, FrameSnapshot?>(nameof(Snapshot));
 
     /// <summary>
-    /// App-facing frame input. A non-null value becomes the current <see cref="Frame"/>;
-    /// a null value is a no-op and keeps the last rendered frame.
+    /// Входной снимок кадра для App. Изменение свойства на другое ненулевое значение проецирует его
+    /// в <see cref="Frame"/>; присваивание <c>null</c> или повторная запись того же значения ничего не делают.
     /// </summary>
     public FrameSnapshot? Snapshot
     {
@@ -89,9 +92,10 @@ public class BattleSceneControl : Grid
     }
 
     /// <summary>
-    /// Low-level rendering input for standalone Rendering development and demonstrations.
-    /// A direct assignment overrides the last projected snapshot until the next non-null
-    /// <see cref="Snapshot"/> assignment.
+    /// Низкоуровневый вход кадра для автономной разработки и демонстрации Rendering.
+    /// Прямое присваивание перекрывает отображаемый кадр до следующего изменения <see cref="Snapshot"/>
+    /// на другое ненулевое значение (либо сброса в <c>null</c> и повторного присваивания).
+    /// Не смешивайте <see cref="Frame"/> и <see cref="Snapshot"/> в обычной работе.
     /// </summary>
     public static readonly StyledProperty<RenderFrame> FrameProperty =
         AvaloniaProperty.Register<BattleSceneControl, RenderFrame>(
@@ -106,8 +110,8 @@ public class BattleSceneControl : Grid
                 Player2: new RenderFighter(1.5, 0, -1)));
 
     /// <summary>
-    /// Low-level rendering input. Setting this property directly overrides the last snapshot
-    /// projection until a new non-null <see cref="Snapshot"/> is assigned.
+    /// Низкоуровневый вход кадра. Прямая запись этого свойства перекрывает отображаемый кадр
+    /// до следующего изменения <see cref="Snapshot"/> на другое ненулевое значение.
     /// </summary>
     public RenderFrame Frame
     {
@@ -132,8 +136,8 @@ public class BattleSceneControl : Grid
     {
         base.OnPropertyChanged(change);
 
-        // A null snapshot is intentionally a no-op: the last rendered frame remains
-        // visible until the owner supplies another snapshot or a low-level frame.
+        // Присваивание null намеренно ничего не делает: последний отрисованный кадр остаётся
+        // видимым, пока владелец не передаст новый снимок или низкоуровневый кадр.
         if (change.Property == SnapshotProperty && Snapshot is { } snapshot)
             ApplySnapshot(snapshot);
 
