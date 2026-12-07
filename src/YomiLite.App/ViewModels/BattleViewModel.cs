@@ -335,8 +335,6 @@ public sealed class ActionOption(string key, string name, string? iconKey,
     public string Name { get; } = name;
     public string? IconKey { get; } = iconKey;
     public bool NeedsWideTile => Key is "energy-wave" or "hold";
-    public bool HasSolidIcon => IconKey is "dash" or "jump" or "heavy-strike"
-        or "energy-wave" or "burst" or "free-cancel";
 
     public string DisplayName => Key.StartsWith("air-", StringComparison.Ordinal) ? Name.Replace(' ', '\n') : Name;
     public string MediumDisplayName => Key switch

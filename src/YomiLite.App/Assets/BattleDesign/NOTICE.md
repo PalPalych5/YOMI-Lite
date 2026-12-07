@@ -1,19 +1,23 @@
-# Battle action icon notices
+# Уведомления об иконках боевых действий
 
-The battle action dictionary uses Phosphor Icons 2.1.1 under MIT. Step uses [Footprints Regular](https://phosphoricons.com/?q=footprints); Grab uses [Hand Grabbing Regular](https://phosphoricons.com/?q=hand-grabbing). The SVG paths inherit the command category foreground in Avalonia. See the [Phosphor license](../Phosphor/LICENSE.txt).
+В словаре иконок `BattleActionIcons` и ресурсе `BattleBurstMark` используются следующие источники:
 
-The following paths are from the locally curated Game-icons.net SVGs, revision `82d948812bfe3f269ef8f731dcdb07b08160edc4`. The background was removed and the remaining silhouette was embedded as Avalonia geometry with a themeable foreground. The icons below are available under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See also the [archive license](Game-icons-LICENSE.txt).
+## 1. Game-icons.net (CC BY 3.0)
 
-| Mechanic | Icon and author |
+Следующие векторные силуэты взяты из локально отобранной коллекции Game-icons.net (ревизия `82d948812bfe3f269ef8f731dcdb07b08160edc4`). Фон удалён, геометрия встроена в Avalonia `StreamGeometry` с наследованием цвета темы. Доступны по лицензии [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), см. также [Game-icons-LICENSE.txt](Game-icons-LICENSE.txt).
+
+| Действие | Иконка и автор |
 | --- | --- |
-| Dash | [Sprint](https://game-icons.net/1x1/lorc/sprint.html), Lorc |
-| Jump | [Jump Across](https://game-icons.net/1x1/delapouite/jump-across.html), Delapouite |
-| Quick Strike | [High Punch](https://game-icons.net/1x1/delapouite/high-punch.html), Delapouite |
-| Heavy Strike | [Mailed Fist](https://game-icons.net/1x1/lorc/mailed-fist.html), Lorc |
-| Air Strike | [High Kick](https://game-icons.net/1x1/delapouite/high-kick.html), Delapouite |
-| Energy Wave | [Wave Strike](https://game-icons.net/1x1/lorc/wave-strike.html), Lorc |
-| Free Cancel | [Return Arrow](https://game-icons.net/1x1/lorc/return-arrow.html), Lorc |
+| Сильный удар (`heavy-strike`) | [Punch Blast](https://game-icons.net/1x1/lorc/punch-blast.html), Lorc |
+| Продолжить (`hold`) | [Next Button](https://game-icons.net/1x1/delapouite/next-button.html), Delapouite |
+| Отменить (`free-cancel`) | [Cancel](https://game-icons.net/1x1/sbed/cancel.html), Sbed |
+| Burst (`BattleBurstMark`) | [Explosion Rays](https://game-icons.net/1x1/lorc/explosion-rays.html), Lorc |
 
-Wait, Air Dash, Sweep, Uppercut, the three marked shields, Dodge, Hold, Getup, and Tech Roll are project geometry. Air Dash uses layered directional marks. Sweep pairs a boot with a low arc. Uppercut pairs a fist with a rising arc. The shields distinguish the protected height using internal marks. Getup uses a vertical arrow and a floor mark. Tech Roll uses rotation around a compact center.
+## 2. Phosphor Icons (MIT)
 
-The pause glyph uses Phosphor Pause Regular (MIT, see the linked Phosphor license).
+- Пауза (`BattlePause`): `Pause Regular` из `@phosphor-icons/core` 2.1.1 (MIT) — см. [Phosphor/NOTICE.md](../Phosphor/NOTICE.md) и [Phosphor/LICENSE.txt](../Phosphor/LICENSE.txt).
+
+## 3. Проектная векторная геометрия YOMI-Lite
+
+- Контурные щиты защиты (`high-block`, `low-block`, `air-block`) — проектная геометрия с разделением защищаемой зоны внутренними метками.
+- Кастомные боевые силуэты (`step`, `dash`, `wait`, `jump`, `quick-strike`, `sweep`, `uppercut`, `air-strike`, `grab`, `dodge`, `getup`, `tech-roll`, `air-dash`, `energy-wave`) — векторная трассировка оригинальных игровых концептов проекта YOMI-Lite.
