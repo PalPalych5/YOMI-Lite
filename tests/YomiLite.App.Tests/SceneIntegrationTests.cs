@@ -18,8 +18,8 @@ public sealed class SceneIntegrationTests
         var frame = RenderFrameAdapter.FromSnapshot(snapshot);
 
         Assert.Equal(0, frame.FrameIndex);
-        Assert.Equal(-6, frame.WorldLeft);
-        Assert.Equal(6, frame.WorldRight);
+        Assert.Equal(-18, frame.WorldLeft);
+        Assert.Equal(18, frame.WorldRight);
         Assert.Equal(0, frame.WorldFloorY);
         Assert.Equal(-SimulationConstants.DefaultSpawnOffsetX / 1000.0, frame.Player1.X);
         Assert.Equal(SimulationConstants.DefaultSpawnOffsetX / 1000.0, frame.Player2.X);
@@ -28,6 +28,15 @@ public sealed class SceneIntegrationTests
         Assert.Equal(1, frame.Player1.Facing);
         Assert.Equal(-1, frame.Player2.Facing);
         Assert.Null(frame.Impact);
+    }
+
+    [Fact]
+    public void DefaultPhysicalArenaIs36WorldUnitsWide()
+    {
+        // Физическая арена по умолчанию: [-18, +18] игровых единиц, ширина 36.
+        Assert.Equal(-18000, ArenaState.Default.LeftBound);
+        Assert.Equal(18000, ArenaState.Default.RightBound);
+        Assert.Equal(36000, ArenaState.Default.RightBound - ArenaState.Default.LeftBound);
     }
 
     [Fact]

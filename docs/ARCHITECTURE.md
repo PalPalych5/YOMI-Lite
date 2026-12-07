@@ -255,7 +255,7 @@ App.axaml / MainWindow
 
 | Величина | Где задаётся | Назначение |
 |---|---|---|
-| Физические границы арены (`FloorY`, `LeftBound`, `RightBound`) | `Core` (`ArenaState`, по умолчанию `[-6, +6]` игровых единиц, `FloorY = 0`) | Авторитетные границы боя; физического потолка в `Core` нет |
+| Физические границы арены (`FloorY`, `LeftBound`, `RightBound`) | `Core` (`ArenaState`, по умолчанию `[-18, +18]` игровых единиц, `FloorY = 0`) | Авторитетные границы боя; физического потолка в `Core` нет |
 | Опорная высота представления (`ArenaHeight = 6` игровых единиц) | `Rendering` (`RenderFrame.ArenaHeight`, `CoordinateTransform.ArenaHeight`) | Опорная высота для `WorldTop`, `ArenaBounds` и старых конструкторов с подгонкой под область просмотра; не задаёт масштаб камеры, привязанной к полу, и не является потолком |
 | Базовая рамка камеры (`DefaultVisibleWidth = 14`, `DefaultVisibleHeight = 8.75` игровых единиц) | `Rendering` (`CoordinateTransform.ForViewport`) | Опорная область при `zoom = 1`, удерживающая постоянный масштаб бойцов независимо от ширины арены |
 | Видимая область камеры (`VisibleWorldBounds`) | `Rendering` (`CoordinateTransform`, `viewport / Scale`) | Фактический видимый прямоугольник мира с учётом соотношения сторон, панорамирования и масштаба |
