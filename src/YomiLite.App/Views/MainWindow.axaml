@@ -9,11 +9,10 @@
         x:Class="YomiLite.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         x:CompileBindings="True"
-        RequestedThemeVariant="Dark"
         WindowStartupLocation="CenterScreen" WindowState="Maximized"
         Width="1120" Height="760"
         MinWidth="800" MinHeight="600"
-        Title="YOMI-Lite">
+        Title="YOMI-Lite" Foreground="{DynamicResource BattleText}">
 
     <Design.DataContext>
         <vm:MainViewModel />
@@ -26,18 +25,18 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{StaticResource BattleText}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleText}" />
         </Style>
         <Style Selector="Button.menu-item:disabled">
-            <Setter Property="Foreground" Value="{StaticResource BattleMutedText}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleMutedText}" />
         </Style>
         <Style Selector="Button.menu-item:pointerover, Button.menu-item:focus-visible">
-            <Setter Property="BorderBrush" Value="{StaticResource BattleReady}" />
-            <Setter Property="Foreground" Value="{StaticResource BattleReady}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleReady}" />
+            <Setter Property="Foreground" Value="{DynamicResource BattleReady}" />
         </Style>
     </Window.Styles>
 
-    <Grid Background="{StaticResource Battlefield}" TextElement.FontFamily="{StaticResource BattleFont}">
+    <Grid Background="{DynamicResource Battlefield}" TextElement.FontFamily="{StaticResource BattleFont}">
         <StackPanel IsVisible="{Binding IsMainMenuVisible}" Width="294" Spacing="6"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock Text="YOMI-Lite" FontFamily="{StaticResource BattleClockFont}" FontSize="43"
@@ -55,12 +54,16 @@
             <Button Content="Выход" Click="OnExit" Classes="menu-item" />
         </StackPanel>
 
-        <Border Background="{StaticResource Battlefield}" ZIndex="2" IsVisible="{Binding IsSettingsOpen}">
+        <Border Background="{DynamicResource Battlefield}" ZIndex="2" IsVisible="{Binding IsSettingsOpen}">
             <StackPanel Width="386" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock Text="Настройки" FontFamily="{StaticResource BattleClockFont}"
                            FontSize="26" HorizontalAlignment="Center" Margin="0,0,0,14" />
                 <views:SettingSelector x:Name="DisplaySelector" Label="Режим экрана"
                                        Value="{Binding DisplayModeLabel}" />
+                <views:SettingSelector x:Name="ThemeSelector" Label="Тема"
+                                       Value="{Binding ThemeLabel}" />
+                <views:SettingSelector x:Name="ArenaGridSelector" Label="Сетка арены"
+                                       Value="{Binding ArenaGridLabel}" />
                 <views:SettingSelector x:Name="ActionNamesSelector" Label="Подписи действий"
                                        Value="{Binding ActionNamesLabel}" />
                 <Button Content="Назад" Click="OnCloseSettings" Classes="menu-item" Margin="0,12,0,0" />
@@ -72,7 +75,7 @@
                               DataContext="{Binding Battle}" />
         </Panel>
 
-        <Border Background="{StaticResource Battlefield}" IsVisible="{Binding IsPauseVisible}">
+        <Border Background="{DynamicResource Battlefield}" IsVisible="{Binding IsPauseVisible}">
             <Grid Width="300" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel x:Name="PauseItems" Spacing="6">
                     <TextBlock Text="Пауза" FontFamily="{StaticResource BattleClockFont}" FontSize="26"

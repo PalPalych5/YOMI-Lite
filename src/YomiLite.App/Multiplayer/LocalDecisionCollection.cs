@@ -5,8 +5,8 @@ using System.Linq;
 
 namespace YomiLite.App.Multiplayer;
 
-// UI-thread state for an ordered set of participants supplied by a decision window.
-// Confirmed choices never become part of the public presentation state.
+// Состояние UI-потока для упорядоченного набора участников из окна решений.
+// Подтверждённые выборы никогда не попадают в публичное состояние представления.
 internal sealed class LocalDecisionCollection<TPlayer, TChoice>(IEnumerable<TPlayer> requiredPlayers)
     where TPlayer : notnull
 {
