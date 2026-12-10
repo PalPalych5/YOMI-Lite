@@ -353,7 +353,7 @@
                                              AutomationProperties.Name="{Binding Hold.Name}" ToolTip.Tip="{Binding Hold.Tooltip}"
                                              ToolTip.Placement="Top" GotFocus="OnActionFocus" LostFocus="OnActionBlur">
                                     <Grid RowDefinitions="24,Auto">
-                                        <PathIcon Classes="context-glyph" Width="22" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        <PathIcon Classes="context-glyph" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   Data="{Binding Hold.IconKey, Converter={StaticResource BattleIconConverter}, ConverterParameter={StaticResource BattleActionIcons}}" />
                                         <TextBlock Grid.Row="1" Text="Продолжить" Classes="action-name" TextAlignment="Center"
                                                    HorizontalAlignment="Center" IsVisible="{Binding ShowActionNames}" />

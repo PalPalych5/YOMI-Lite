@@ -8,10 +8,7 @@
 
 | Действие | Иконка и автор |
 | --- | --- |
-| Сильный удар (`heavy-strike`) | [Punch Blast](https://game-icons.net/1x1/lorc/punch-blast.html), Lorc |
-| Продолжить (`hold`) | [Next Button](https://game-icons.net/1x1/delapouite/next-button.html), Delapouite |
-| Отменить (`free-cancel`) | [Cancel](https://game-icons.net/1x1/sbed/cancel.html), Sbed |
-| Burst (`BattleBurstMark`) | [Explosion Rays](https://game-icons.net/1x1/lorc/explosion-rays.html), Lorc |
+| Burst (`BattleBurstMark`) | [Explosion Rays](https://game-icons.net/1x1/lorc/explosion-rays.html), Lorc. Плоские окончания крупных лучей заострены для HUD. |
 
 ## 2. Phosphor Icons (MIT)
 
@@ -19,5 +16,7 @@
 
 ## 3. Проектная векторная геометрия YOMI-Lite
 
-- Контурные щиты защиты (`high-block`, `low-block`, `air-block`) — проектная геометрия с разделением защищаемой зоны внутренними метками.
+- Силуэты защиты — трассировка VTracer по предоставленному листу из девяти вариантов, сгенерированному в Google Gemini. Использованы варианты 2 (`high-block`, верхний блок), 4 (`low-block`, нижний блок) и 7 (`air-block`, воздушный блок).
 - Кастомные боевые силуэты (`step`, `dash`, `wait`, `jump`, `quick-strike`, `sweep`, `uppercut`, `air-strike`, `grab`, `dodge`, `getup`, `tech-roll`, `air-dash`, `energy-wave`) — векторная трассировка оригинальных игровых концептов проекта YOMI-Lite.
+- Сильный удар (`heavy-strike`) — трассировка VTracer по варианту 5 предоставленного листа, сгенерированного в Google Gemini.
+- Символы «Продолжить» (`hold`) и «Отменить» (`free-cancel`) — проектная векторная геометрия.
