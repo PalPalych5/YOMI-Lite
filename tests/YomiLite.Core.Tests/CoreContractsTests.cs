@@ -184,5 +184,47 @@ namespace YomiLite.Core.Tests
          Assert.Null(onePlayerWindow.GetPrompt(PlayerId.Player1));
          Assert.NotNull(onePlayerWindow.GetPrompt(PlayerId.Player2));
       }
+      [Fact]
+      public void SnapshotMapper_ResolveAnimationState_RespectsMovePhaseAndStatePriority()
+      {
+         var strike = _catalog.GetById("quick_strike")!;
+         var fighter = new FighterState
+         {
+            Id = PlayerId.Player1,
+            CurrentMoveId = strike.Id,
+            MovePhase = MovePhase.Startup
+         };
+
+         Assert.Equal(FighterAnimationState.AttackStartup, SnapshotMapper.ResolveAnimationState(fighter, strike));
+
+         fighter.MovePhase = MovePhase.Active;
+         Assert.Equal(FighterAnimationState.AttackActive, SnapshotMapper.ResolveAnimationState(fighter, strike));
+
+         fighter.MovePhase = MovePhase.Recovery;
+         Assert.Equal(FighterAnimationState.AttackRecovery, SnapshotMapper.ResolveAnimationState(fighter, strike));
+
+         // Приоритет состояний над выполняемым приёмом
+         fighter.BlockstunFrames = 3;
+         Assert.Equal(FighterAnimationState.Blockstun, SnapshotMapper.ResolveAnimationState(fighter, strike));
+
+         fighter.HitstunFrames = 5;
+         Assert.Equal(FighterAnimationState.Hitstun, SnapshotMapper.ResolveAnimationState(fighter, strike));
+
+         fighter.IsKnockedDown = true;
+         Assert.Equal(FighterAnimationState.Knockdown, SnapshotMapper.ResolveAnimationState(fighter, strike));
+
+         fighter.Health = 0;
+         Assert.Equal(FighterAnimationState.Defeat, SnapshotMapper.ResolveAnimationState(fighter, strike));
+      }
+
+      [Fact]
+      public void Simulator_ValidateChoice_AcceptsValidAndRejectsInvalidAtStart()
+      {
+         var state = _simulator.CreateInitialState();
+
+         Assert.True(_simulator.ValidateChoice(state, PlayerId.Player1, DecisionChoice.StartMove("quick_strike")).IsValid);
+         Assert.False(_simulator.ValidateChoice(state, PlayerId.Player1, DecisionChoice.StartMove("energy_wave")).IsValid);
+         Assert.False(_simulator.ValidateChoice(state, PlayerId.Player1, DecisionChoice.Burst()).IsValid);
+      }
    }
 }
