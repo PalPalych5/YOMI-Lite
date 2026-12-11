@@ -25,6 +25,8 @@ namespace YomiLite.Core
       public const int DefaultMaxAirOptions = 1;
       public const int DefaultPredictionFrameLimit = 180;
       public static readonly IntRect DefaultStandingHurtbox = new(-350, 0, 700, 2000);
+      public const int FighterPushboxHalfWidth = 350;
+      public const int FighterPushboxHeight = 2000;
    }
 
    public readonly record struct IntVector2(int X, int Y)

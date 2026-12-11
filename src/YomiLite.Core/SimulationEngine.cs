@@ -341,13 +341,13 @@ namespace YomiLite.Core
             UpdateFighterMotionIntent(state.Player1);
             UpdateFighterMotionIntent(state.Player2);
 
-            // 2. Перемещение с ограничением по границам арены
-            ApplyPositionStep(state.Player1, state.Arena);
-            ApplyPositionStep(state.Player2, state.Arena);
+            // 2. Перемещение, ограничение границами с учётом ширины тела и pushbox
+            ArenaPhysics.StepMovementAndCollisions(state);
 
-            // 3. Продвижение счётчиков кадров действий и переход в готовность
+            // 3. Продвижение счётчиков кадров действий, переход в готовность и обновление Facing
             AdvanceFighterFrame(state.Player1, state.Outcome);
             AdvanceFighterFrame(state.Player2, state.Outcome);
+            ArenaPhysics.UpdateFacingDirections(state);
 
             // 4. Проверка завершения времени матча
             if (state.RemainingMatchFrames <= 0)
@@ -430,12 +430,6 @@ namespace YomiLite.Core
          }
 
          fighter.Velocity = IntVector2.Zero;
-      }
-
-      private static void ApplyPositionStep(FighterState fighter, ArenaState arena)
-      {
-         int nextX = Math.Clamp(fighter.Position.X + fighter.Velocity.X, arena.LeftBound, arena.RightBound);
-         fighter.Position = new IntVector2(nextX, fighter.Position.Y);
       }
 
       private void AdvanceFighterFrame(FighterState fighter, MatchOutcome outcome)
