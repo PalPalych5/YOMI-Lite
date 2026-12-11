@@ -1,4 +1,4 @@
-﻿
+
 using YomiLite.Rendering.Models;
 
 namespace YomiLite.Rendering.Demo;
@@ -13,10 +13,28 @@ public static class DemoFrameProvider
     public const int FramesPerSecond = 60;
     public const int FrameCount = 360;
 
-    // Демонстрационная асимметричная арена.
-    // Используется для проверки преобразования координат.
-    private const double WorldLeft = -4;
-    private const double WorldRight = 8;
+    /// <summary>
+    /// Автономная демо-утилита Rendering для сравнения ширины арены с одной и той же камерой.
+    /// Поддерживаются значения 24, 30 и 36 игровых единиц; размеры арены Core при этом не меняются.
+    /// </summary>
+    public static RenderFrame CreateArenaPreview(int width)
+    {
+        if (width is not (24 or 30 or 36))
+            throw new ArgumentOutOfRangeException(nameof(width));
+
+        return new RenderFrame(
+            FrameIndex: 0,
+            WorldLeft: -width / 2.0,
+            WorldRight: width / 2.0,
+            WorldFloorY: 0,
+            ArenaHeight: 6,
+            Player1: new RenderFighter(-1.5, 0, 1),
+            Player2: new RenderFighter(1.5, 0, -1));
+    }
+
+    // Широкая арена для автономной демонстрации. В реальном матче авторитетные границы задаёт Core.
+    private const double DemoWorldLeft = -9;
+    private const double DemoWorldRight = 11;
     private const double WorldFloorY = 2;
     private const double ArenaHeight = 6;
 
@@ -168,8 +186,8 @@ public static class DemoFrameProvider
 
         return new RenderFrame(
             FrameIndex: frameIndex,
-            WorldLeft: WorldLeft,
-            WorldRight: WorldRight,
+            WorldLeft: DemoWorldLeft,
+            WorldRight: DemoWorldRight,
             WorldFloorY: WorldFloorY,
             ArenaHeight: ArenaHeight,
 

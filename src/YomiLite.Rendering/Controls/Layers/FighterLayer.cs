@@ -1,4 +1,4 @@
-﻿
+
 using Avalonia.Controls;
 using Avalonia.Media;
 using YomiLite.Rendering.Geometry;
@@ -9,29 +9,20 @@ namespace YomiLite.Rendering.Controls.Layers;
 
 internal sealed class FighterLayer : Control
 {
-    private readonly double _padding;
 
     private readonly FighterRenderer _renderer = new();
 
     private RenderFrame _frame;
+    private CoordinateTransform _camera;
 
-    public FighterLayer(double padding)
+    public FighterLayer()
     {
-        _padding = padding;
         IsHitTestVisible = false;
     }
 
     public void UpdateFrame(in RenderFrame frame)
     {
-        // Проверяем только параметры,
-        // влияющие на текущее изображение.
-        bool changed =
-            _frame.WorldLeft != frame.WorldLeft ||
-            _frame.WorldRight != frame.WorldRight ||
-            _frame.WorldFloorY != frame.WorldFloorY ||
-            _frame.ArenaHeight != frame.ArenaHeight ||
-            _frame.Player1 != frame.Player1 ||
-            _frame.Player2 != frame.Player2;
+        bool changed = _frame.Player1 != frame.Player1 || _frame.Player2 != frame.Player2;
 
         _frame = frame;
 
@@ -39,10 +30,10 @@ internal sealed class FighterLayer : Control
             InvalidateVisual();
     }
 
-    protected override void OnSizeChanged(
-        SizeChangedEventArgs e)
+    public void UpdateCamera(in CoordinateTransform camera, ArenaPalette palette)
     {
-        base.OnSizeChanged(e);
+        _camera = camera;
+        _renderer.SetPalette(palette);
         InvalidateVisual();
     }
 
@@ -50,20 +41,12 @@ internal sealed class FighterLayer : Control
     {
         base.Render(context);
 
-        var transform = new CoordinateTransform(
-                            Bounds.Size,
-                            _frame.WorldLeft,
-                            _frame.WorldRight,
-                            _frame.WorldFloorY,
-                            _frame.ArenaHeight,
-                            _padding);
-
-        if (!transform.IsValid)
+        if (!_camera.IsValid)
             return;
 
         _renderer.Draw(
             context,
-            in transform,
+            in _camera,
             _frame.Player1.X,
             _frame.Player1.Y,
             _frame.Player1.Facing,
@@ -76,7 +59,7 @@ internal sealed class FighterLayer : Control
 
         _renderer.Draw(
             context,
-            in transform,
+            in _camera,
             _frame.Player2.X,
             _frame.Player2.Y,
             _frame.Player2.Facing,

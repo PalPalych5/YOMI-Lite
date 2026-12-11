@@ -14,8 +14,8 @@ namespace YomiLite.Core
       public const int UnitsPerWorldUnit = 1000;
 
       public const int DefaultArenaFloorY = 0;
-      public const int DefaultArenaLeftBound = -6000;
-      public const int DefaultArenaRightBound = 6000;
+      public const int DefaultArenaLeftBound = -18000;
+      public const int DefaultArenaRightBound = 18000;
       public const int DefaultSpawnOffsetX = 1500;
 
       public const int DefaultMaxHealth = 100;

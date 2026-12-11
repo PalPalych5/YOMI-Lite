@@ -1,27 +1,102 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using YomiLite.Core;
 using YomiLite.Rendering.Controls.Layers;
 using YomiLite.Rendering.Models;
+using YomiLite.Rendering.Geometry;
+using YomiLite.Rendering.Renderers;
 
 namespace YomiLite.Rendering.Controls;
 
 public class BattleSceneControl : Grid
 {
-    private const double ScenePadding = 24;
-
-    private readonly ArenaLayer _arenaLayer =
-        new(ScenePadding);
-
-    private readonly FighterLayer _fighterLayer =
-        new(ScenePadding);
-
-    private readonly EffectsLayer _effectsLayer =
-        new(ScenePadding);
+    private readonly ArenaLayer _arenaLayer = new();
+    private readonly FighterLayer _fighterLayer = new();
+    private readonly EffectsLayer _effectsLayer = new();
 
 
-    // Временное демонстрационное состояние.
-    // TODO: Подключить данные из Core.FrameSnapshot.
+    private double _horizontalPan;
+    private double _zoom = 1;
+    private CoordinateTransform _camera;
+
+    public static readonly StyledProperty<ArenaPalette> PaletteProperty =
+        AvaloniaProperty.Register<BattleSceneControl, ArenaPalette>(nameof(Palette), ArenaPalette.Default);
+
+    public static readonly StyledProperty<bool> ShowGridProperty =
+        AvaloniaProperty.Register<BattleSceneControl, bool>(nameof(ShowGrid), true);
+
+    public ArenaPalette Palette
+    {
+        get => GetValue(PaletteProperty);
+        set => SetValue(PaletteProperty, value);
+    }
+
+    public bool ShowGrid
+    {
+        get => GetValue(ShowGridProperty);
+        set => SetValue(ShowGridProperty, value);
+    }
+
+    public void PanBy(double screenDelta)
+    {
+        if (!_camera.IsValid || !double.IsFinite(screenDelta))
+            return;
+
+        _horizontalPan -= screenDelta / _camera.Scale;
+        UpdateCamera(Frame);
+    }
+
+    public void ZoomAt(double wheelDelta, double viewportX)
+    {
+        if (!_camera.IsValid || !double.IsFinite(wheelDelta) || !double.IsFinite(viewportX))
+            return;
+
+        var zoom = Math.Clamp(_zoom * Math.Pow(1.15, wheelDelta),
+            CoordinateTransform.MinZoom, CoordinateTransform.MaxZoom);
+        if (zoom == _zoom)
+            return;
+
+        var cursorOffset = viewportX - Bounds.Width / 2;
+        _horizontalPan += cursorOffset / _camera.Scale * (1 - _zoom / zoom);
+        _zoom = zoom;
+        UpdateCamera(Frame);
+    }
+
+    public void ResetCamera()
+    {
+        _horizontalPan = 0;
+        _zoom = 1;
+        UpdateCamera(Frame);
+    }
+
+    /// <summary>
+    /// Входной снимок кадра для App. При изменении <see cref="Snapshot"/> на новое ненулевое значение
+    /// (<c>!Equals(oldValue, newValue)</c>) он проецируется в <see cref="Frame"/> через
+    /// <see cref="RenderFrameAdapter"/>. Присваивание <c>null</c> ничего не делает и сохраняет последний
+    /// отрисованный кадр для стабильного завершения экрана. Повторное присваивание того же значения
+    /// <see cref="FrameSnapshot"/> не вызывает уведомление Avalonia об изменении свойства и не
+    /// перепроецирует <see cref="Frame"/>. Не смешивайте <see cref="Snapshot"/> и <see cref="Frame"/> в обычной работе.
+    /// </summary>
+    public static readonly StyledProperty<FrameSnapshot?> SnapshotProperty =
+        AvaloniaProperty.Register<BattleSceneControl, FrameSnapshot?>(nameof(Snapshot));
+
+    /// <summary>
+    /// Входной снимок кадра для App. Изменение свойства на другое ненулевое значение проецирует его
+    /// в <see cref="Frame"/>; присваивание <c>null</c> или повторная запись того же значения ничего не делают.
+    /// </summary>
+    public FrameSnapshot? Snapshot
+    {
+        get => GetValue(SnapshotProperty);
+        set => SetValue(SnapshotProperty, value);
+    }
+
+    /// <summary>
+    /// Низкоуровневый вход кадра для автономной разработки и демонстрации Rendering.
+    /// Прямое присваивание перекрывает отображаемый кадр до следующего изменения <see cref="Snapshot"/>
+    /// на другое ненулевое значение (либо сброса в <c>null</c> и повторного присваивания).
+    /// Не смешивайте <see cref="Frame"/> и <see cref="Snapshot"/> в обычной работе.
+    /// </summary>
     public static readonly StyledProperty<RenderFrame> FrameProperty =
         AvaloniaProperty.Register<BattleSceneControl, RenderFrame>(
             nameof(Frame),
@@ -34,6 +109,10 @@ public class BattleSceneControl : Grid
                 Player1: new RenderFighter(-1.5, 0, 1),
                 Player2: new RenderFighter(1.5, 0, -1)));
 
+    /// <summary>
+    /// Низкоуровневый вход кадра. Прямая запись этого свойства перекрывает отображаемый кадр
+    /// до следующего изменения <see cref="Snapshot"/> на другое ненулевое значение.
+    /// </summary>
     public RenderFrame Frame
     {
         get => GetValue(FrameProperty);
@@ -48,7 +127,8 @@ public class BattleSceneControl : Grid
         Children.Add(_fighterLayer);
         Children.Add(_effectsLayer);
 
-        UpdateLayers(Frame);
+        ClipToBounds = true;
+        UpdateLayers(default, Frame);
     }
 
     protected override void OnPropertyChanged(
@@ -56,24 +136,69 @@ public class BattleSceneControl : Grid
     {
         base.OnPropertyChanged(change);
 
+        // Присваивание null намеренно ничего не делает: последний отрисованный кадр остаётся
+        // видимым, пока владелец не передаст новый снимок или низкоуровневый кадр.
+        if (change.Property == SnapshotProperty && Snapshot is { } snapshot)
+            ApplySnapshot(snapshot);
+
+        if ((change.Property == PaletteProperty || change.Property == ShowGridProperty) && _arenaLayer is not null)
+            UpdateCamera(Frame);
+
         if (change.Property == FrameProperty &&
             _arenaLayer is not null &&
             _fighterLayer is not null &&
             _effectsLayer is not null)
         {
-            UpdateLayers(Frame);
+            UpdateLayers(change.GetOldValue<RenderFrame>(), Frame);
         }
     }
-    private void UpdateLayers(in RenderFrame frame)
+    private void ApplySnapshot(FrameSnapshot snapshot)
     {
-        _arenaLayer.UpdateArena(
-            frame.WorldLeft,
-            frame.WorldRight,
-            frame.WorldFloorY,
-            frame.ArenaHeight);
+        SetCurrentValue(FrameProperty, RenderFrameAdapter.FromSnapshot(snapshot));
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        UpdateCamera(Frame);
+    }
+
+    private void UpdateLayers(in RenderFrame previous, in RenderFrame frame)
+    {
+        if (previous.WorldLeft != frame.WorldLeft || previous.WorldRight != frame.WorldRight ||
+            previous.WorldFloorY != frame.WorldFloorY || previous.ArenaHeight != frame.ArenaHeight)
+        {
+            UpdateCamera(frame);
+        }
 
         _fighterLayer.UpdateFrame(in frame);
-
         _effectsLayer.UpdateFrame(in frame);
+    }
+
+    private void UpdateCamera(in RenderFrame frame)
+    {
+        _camera = CreateCamera(frame);
+        if (_camera.IsValid)
+        {
+            var visibleWidth = Bounds.Width / _camera.Scale;
+            var arenaWidth = frame.ArenaWidth;
+            var limit = Math.Max(0, (arenaWidth - visibleWidth) / 2) + Math.Min(arenaWidth, visibleWidth) * 0.22;
+            var pan = Math.Clamp(_horizontalPan, -limit, limit);
+            if (pan != _horizontalPan)
+            {
+                _horizontalPan = pan;
+                _camera = CreateCamera(frame);
+            }
+        }
+
+        _arenaLayer.UpdateCamera(_camera, Palette, ShowGrid);
+        _fighterLayer.UpdateCamera(_camera, Palette);
+        _effectsLayer.UpdateCamera(_camera);
+    }
+
+    private CoordinateTransform CreateCamera(in RenderFrame frame)
+    {
+        return CoordinateTransform.ForViewport(Bounds.Size, frame.WorldLeft, frame.WorldRight,
+            frame.WorldFloorY, frame.ArenaHeight, _horizontalPan, _zoom);
     }
 }

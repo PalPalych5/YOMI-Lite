@@ -1,4 +1,4 @@
-﻿
+
 using Avalonia;
 using Avalonia.Media;
 using YomiLite.Rendering.Geometry;
@@ -16,11 +16,17 @@ public sealed class FighterRenderer
     private const double HeadRadius = 0.2;
     private const double BoneThickness = 0.09;
 
-    private static readonly IBrush Player1Brush =
-        new SolidColorBrush(Color.Parse("#69B7FF"));
+    private ArenaPalette _palette = ArenaPalette.Default;
 
-    private static readonly IBrush Player2Brush =
-        new SolidColorBrush(Color.Parse("#FF7070"));
+    internal void SetPalette(ArenaPalette palette)
+    {
+        if (_palette == palette)
+            return;
+
+        _palette = palette;
+        _player1Pen = null;
+        _player2Pen = null;
+    }
 
     public void Draw(
         DrawingContext context,
@@ -42,8 +48,8 @@ public sealed class FighterRenderer
         facing = facing < 0 ? -1 : 1;
 
         IBrush brush = isPlayerOne
-            ? Player1Brush
-            : Player2Brush;
+            ? _palette.PlayerOne
+            : _palette.PlayerTwo;
 
         Pen pen = GetPen(transform.Scale, isPlayerOne);
 
@@ -146,11 +152,11 @@ public sealed class FighterRenderer
         if (isPlayerOne)
         {
             return _player1Pen ??=
-                new Pen(Player1Brush, thickness);
+                new Pen(_palette.PlayerOne, thickness);
         }
 
         return _player2Pen ??=
-            new Pen(Player2Brush, thickness);
+            new Pen(_palette.PlayerTwo, thickness);
     }
 
 }

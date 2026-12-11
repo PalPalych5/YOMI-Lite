@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:YomiLite.App.Views"
              x:Class="YomiLite.App.Views.BattleSpatialPicker"
              HorizontalAlignment="Left">
     <UserControl.Styles>
@@ -27,13 +28,58 @@
         <Style Selector="RadioButton.spatial-node:focus-visible">
             <Setter Property="BorderBrush" Value="{DynamicResource BattleSecondaryText}" />
         </Style>
+        <Style Selector="Ellipse#CompassRing">
+            <Setter Property="Stroke" Value="{DynamicResource BattleMutedText}" />
+        </Style>
+        <Style Selector="Path#JumpGate">
+            <Setter Property="Stroke" Value="{DynamicResource BattleMutedText}" />
+        </Style>
+        <Style Selector="Line#Vector">
+            <Setter Property="Stroke" Value="{DynamicResource BattleReady}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette Ellipse#CompassRing, :is(Window).light-palette Path#JumpGate">
+            <Setter Property="Stroke" Value="{DynamicResource BattlePickerOutline}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette RadioButton.spatial-node /template/ Ellipse#SnapPoint">
+            <Setter Property="Fill" Value="{DynamicResource BattlePickerMarker}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette RadioButton.spatial-node:pointerover /template/ Ellipse#SnapPoint">
+            <Setter Property="Fill" Value="{DynamicResource BattleText}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette RadioButton.spatial-node:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource BattleFocus}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette Line#Vector">
+            <Setter Property="Stroke" Value="{DynamicResource BattlePickerMarker}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette RadioButton.spatial-node.neutral /template/ Ellipse#SnapPoint">
+            <Setter Property="Fill" Value="Transparent" />
+            <Setter Property="Stroke" Value="{DynamicResource BattlePickerNeutral}" />
+            <Setter Property="StrokeThickness" Value="1" />
+        </Style>
+        <Style Selector=":is(Window).light-palette RadioButton.spatial-node.neutral:checked /template/ Ellipse#SnapPoint">
+            <Setter Property="StrokeThickness" Value="2" />
+        </Style>
+        <Style Selector=":is(Window).light-palette views|BattleView.player-one Line#Vector, :is(Window).light-palette views|BattleView.player-one RadioButton.spatial-node.neutral:checked /template/ Ellipse#SnapPoint">
+            <Setter Property="Stroke" Value="{DynamicResource BattlePlayerOne}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette views|BattleView.player-two Line#Vector, :is(Window).light-palette views|BattleView.player-two RadioButton.spatial-node.neutral:checked /template/ Ellipse#SnapPoint">
+            <Setter Property="Stroke" Value="{DynamicResource BattlePlayerTwo}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette views|BattleView.player-one RadioButton.spatial-node:checked:not(.neutral) /template/ Ellipse#SnapPoint">
+            <Setter Property="Fill" Value="{DynamicResource BattlePlayerOne}" />
+        </Style>
+        <Style Selector=":is(Window).light-palette views|BattleView.player-two RadioButton.spatial-node:checked:not(.neutral) /template/ Ellipse#SnapPoint">
+            <Setter Property="Fill" Value="{DynamicResource BattlePlayerTwo}" />
+        </Style>
     </UserControl.Styles>
 
     <Canvas x:Name="Positions" Background="Transparent" KeyboardNavigation.TabNavigation="Once">
         <Ellipse x:Name="CompassRing"
-                 Fill="#222C38" Stroke="{DynamicResource BattleMutedText}" StrokeThickness="1.5" IsHitTestVisible="False" />
-        <Path x:Name="JumpGate" Fill="#222C38" Data="M12 82 A72 72 0 0 1 156 82 Z" Stroke="{DynamicResource BattleMutedText}"
-              StrokeThickness="1.5" RenderTransformOrigin="0%,0%" IsHitTestVisible="False" />
-        <Line x:Name="Vector" Stroke="{DynamicResource BattleReady}" StrokeThickness="2" IsHitTestVisible="False" />
+                 Fill="{DynamicResource BattlePickerSurface}" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path x:Name="JumpGate" Stretch="None" Fill="{DynamicResource BattlePickerSurface}"
+              StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Line x:Name="Vector" Stretch="None"
+              StrokeThickness="2" IsHitTestVisible="False" />
     </Canvas>
 </UserControl>
