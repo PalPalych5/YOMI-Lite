@@ -6,6 +6,11 @@ namespace YomiLite.Core
 {
    public sealed class SimulationEngine : IGameSimulator
    {
+      private const int MaxSimulationFramesPerTurn = 600;
+      private const int StepLowSpeedPerFrame = 60;
+      private const int StepMediumSpeedPerFrame = 100;
+      private const int StepHighSpeedPerFrame = 140;
+
       private static readonly IReadOnlyList<DIDirection> AllDIDirections =
           Enum.GetValues<DIDirection>();
 
@@ -195,11 +200,364 @@ namespace YomiLite.Core
          };
       }
 
-      public SimulationResult ApplyChoicesAndSimulate(GameState state, IReadOnlyList<PlayerChoice> choices) =>
-          throw new NotImplementedException("Issue #5");
+      public SimulationResult ApplyChoicesAndSimulate(GameState state, IReadOnlyList<PlayerChoice> choices)
+      {
+         ArgumentNullException.ThrowIfNull(state);
+         ArgumentNullException.ThrowIfNull(choices);
+
+         if (state.MatchStatus == MatchStatus.Finished)
+            throw new InvalidOperationException("Матч уже завершён.");
+
+         var window = state.PendingDecisionWindow
+             ?? throw new InvalidOperationException("В текущем состоянии отсутствует активное окно принятия решений.");
+
+         // 1. Полная проверка до любых изменений состояния
+         var validatedChoices = ValidateSubmittedChoices(state, window, choices);
+
+         // 2. Работаем с изолированной копией, чтобы не мутировать входной GameState
+         var nextState = state.Clone();
+         nextState.PendingDecisionWindow = null;
+         nextState.MatchStatus = MatchStatus.Simulating;
+
+         // 3. Одновременное применение решений всех игроков текущего окна
+         ApplyChoicesSimultaneously(nextState, validatedChoices);
+
+         // 4. Покадровая симуляция (1/60 игровой секунды на шаг) до следующего окна или финала
+         return SimulateFrames(nextState);
+      }
 
       public PredictionResult Predict(PredictionRequest request) =>
           throw new NotImplementedException("Issue #5");
+
+      private Dictionary<PlayerId, DecisionChoice> ValidateSubmittedChoices(
+          GameState state,
+          DecisionWindow window,
+          IReadOnlyList<PlayerChoice> choices)
+      {
+         var result = new Dictionary<PlayerId, DecisionChoice>();
+
+         foreach (var entry in choices)
+         {
+            if (entry is null || entry.Choice is null)
+               throw new ArgumentException("Обнаружено пустое решение игрока.", nameof(choices));
+
+            if (!window.RequiresPlayer(entry.PlayerId))
+               throw new InvalidOperationException($"Игрок {entry.PlayerId} не участвует в текущем окне решений.");
+
+            if (!result.TryAdd(entry.PlayerId, entry.Choice))
+               throw new ArgumentException($"Для игрока {entry.PlayerId} передано более одного решения.", nameof(choices));
+         }
+
+         foreach (var prompt in window.Prompts)
+         {
+            if (!result.TryGetValue(prompt.PlayerId, out var choice))
+               throw new ArgumentException($"Отсутствует решение игрока {prompt.PlayerId}.", nameof(choices));
+
+            var validation = ValidateChoice(state, prompt.PlayerId, choice);
+            if (!validation.IsValid)
+               throw new InvalidOperationException($"Недопустимая команда для {prompt.PlayerId}: {validation.ErrorMessage}");
+         }
+
+         return result;
+      }
+
+      private void ApplyChoicesSimultaneously(
+          GameState state,
+          IReadOnlyDictionary<PlayerId, DecisionChoice> choicesByPlayer)
+      {
+         // Применяем строго в детерминированном порядке на одном и том же исходном кадре
+         if (choicesByPlayer.TryGetValue(PlayerId.Player1, out var p1Choice))
+            ApplySingleChoice(state.Player1, p1Choice);
+
+         if (choicesByPlayer.TryGetValue(PlayerId.Player2, out var p2Choice))
+            ApplySingleChoice(state.Player2, p2Choice);
+      }
+
+      private void ApplySingleChoice(FighterState fighter, DecisionChoice choice)
+      {
+         switch (choice)
+         {
+            case DecisionChoice.StartMoveChoice start:
+               StartAction(fighter, start.ActionId, start.Direction, start.Intensity, start.ArmFreeCancel);
+               break;
+
+            case DecisionChoice.ContinueChoice:
+               fighter.FreeCancelOfferedInCurrentWindow = true;
+               break;
+
+            case DecisionChoice.ReactWithDIChoice di:
+               fighter.DISelection = di.Direction;
+               break;
+
+            case DecisionChoice.FreeCancelChoice cancel:
+               if (fighter.FreeCancelCharges > 0)
+                  fighter.FreeCancelCharges--;
+               StartAction(fighter, cancel.NextActionId, cancel.Direction, cancel.Intensity, cancel.ArmFreeCancel);
+               break;
+
+            default:
+               throw new NotSupportedException($"Решение типа '{choice.Kind}' пока не поддерживается базовым циклом симуляции.");
+         }
+      }
+
+      private void StartAction(
+          FighterState fighter,
+          string actionId,
+          MoveDirection direction,
+          MoveIntensity intensity,
+          bool armFreeCancel)
+      {
+         var action = _catalog.GetById(actionId)
+             ?? throw new InvalidOperationException($"Неизвестное действие '{actionId}'.");
+
+         fighter.CurrentMoveId = action.Id;
+         fighter.MoveFrame = 0;
+         fighter.MovePhase = ResolveMovePhase(action, 0);
+         fighter.CurrentMoveDirection = direction;
+         fighter.CurrentMoveIntensity = intensity;
+         fighter.IsFreeCancelArmed = armFreeCancel;
+         fighter.FreeCancelOfferedInCurrentWindow = false;
+         fighter.StateFrame = 0;
+         fighter.AttackHitRegistry.Clear();
+
+         fighter.SuperMeter = Math.Max(0, fighter.SuperMeter - action.ResourceCost.SuperCost);
+         fighter.AirOptionsRemaining = Math.Max(0, fighter.AirOptionsRemaining - action.ResourceCost.AirOptionCost);
+      }
+
+      private SimulationResult SimulateFrames(GameState state)
+      {
+         var snapshots = new List<FrameSnapshot>();
+         var allEvents = new List<CombatEvent>();
+
+         for (int step = 0; step < MaxSimulationFramesPerTurn; step++)
+         {
+            state.FrameIndex++;
+            if (state.RemainingMatchFrames > 0)
+               state.RemainingMatchFrames--;
+
+            var frameEvents = new List<CombatEvent>();
+
+            // 1. Расчёт скоростей текущего кадра для обоих бойцов
+            UpdateFighterMotionIntent(state.Player1);
+            UpdateFighterMotionIntent(state.Player2);
+
+            // 2. Перемещение с ограничением по границам арены
+            ApplyPositionStep(state.Player1, state.Arena);
+            ApplyPositionStep(state.Player2, state.Arena);
+
+            // 3. Продвижение счётчиков кадров действий и переход в готовность
+            AdvanceFighterFrame(state.Player1, state.Outcome);
+            AdvanceFighterFrame(state.Player2, state.Outcome);
+
+            // 4. Проверка завершения времени матча
+            if (state.RemainingMatchFrames <= 0)
+            {
+               ResolveTimeout(state, frameEvents);
+               allEvents.AddRange(frameEvents);
+               snapshots.Add(CreateSnapshot(state, frameEvents));
+
+               return new SimulationResult
+               {
+                  State = state,
+                  FrameSnapshots = snapshots,
+                  CombatEvents = allEvents,
+                  NextDecisionWindow = null,
+                  StopReason = SimulationStopReason.MatchFinished,
+                  Outcome = state.Outcome
+               };
+            }
+
+            // 5. Проверка открытия следующего окна решений
+            var nextWindow = TryBuildNextDecisionWindow(state);
+            if (nextWindow is not null)
+            {
+               state.TurnIndex++;
+               nextWindow = nextWindow with { TurnIndex = state.TurnIndex };
+               state.PendingDecisionWindow = nextWindow;
+               state.MatchStatus = MatchStatus.Planning;
+
+               allEvents.AddRange(frameEvents);
+               snapshots.Add(CreateSnapshot(state, frameEvents));
+
+               return new SimulationResult
+               {
+                  State = state,
+                  FrameSnapshots = snapshots,
+                  CombatEvents = allEvents,
+                  NextDecisionWindow = nextWindow,
+                  StopReason = SimulationStopReason.NextDecisionWindow,
+                  Outcome = state.Outcome
+               };
+            }
+
+            allEvents.AddRange(frameEvents);
+            snapshots.Add(CreateSnapshot(state, frameEvents));
+         }
+
+         state.MatchStatus = MatchStatus.Planning;
+         return new SimulationResult
+         {
+            State = state,
+            FrameSnapshots = snapshots,
+            CombatEvents = allEvents,
+            NextDecisionWindow = state.PendingDecisionWindow,
+            StopReason = SimulationStopReason.FrameLimitReached,
+            Outcome = state.Outcome
+         };
+      }
+
+      private void UpdateFighterMotionIntent(FighterState fighter)
+      {
+         if (fighter.CurrentMoveId is null)
+         {
+            fighter.Velocity = IntVector2.Zero;
+            return;
+         }
+
+         if (fighter.CurrentMoveId == "step" && fighter.MovePhase == MovePhase.Active)
+         {
+            int speed = fighter.CurrentMoveIntensity switch
+            {
+               MoveIntensity.Low => StepLowSpeedPerFrame,
+               MoveIntensity.High => StepHighSpeedPerFrame,
+               _ => StepMediumSpeedPerFrame
+            };
+
+            int facingSign = (int)fighter.Facing;
+            int directionSign = fighter.CurrentMoveDirection == MoveDirection.Backward ? -1 : 1;
+            fighter.Velocity = new IntVector2(facingSign * directionSign * speed, 0);
+            return;
+         }
+
+         fighter.Velocity = IntVector2.Zero;
+      }
+
+      private static void ApplyPositionStep(FighterState fighter, ArenaState arena)
+      {
+         int nextX = Math.Clamp(fighter.Position.X + fighter.Velocity.X, arena.LeftBound, arena.RightBound);
+         fighter.Position = new IntVector2(nextX, fighter.Position.Y);
+      }
+
+      private void AdvanceFighterFrame(FighterState fighter, MatchOutcome outcome)
+      {
+         if (fighter.CurrentMoveId is null)
+         {
+            fighter.StateFrame++;
+            return;
+         }
+
+         var action = _catalog.GetById(fighter.CurrentMoveId);
+         if (action is null)
+         {
+            fighter.CurrentMoveId = null;
+            fighter.MoveFrame = 0;
+            fighter.MovePhase = MovePhase.None;
+            fighter.StateFrame = 0;
+            return;
+         }
+
+         var previousAnim = SnapshotMapper.ResolveAnimationState(fighter, action, outcome);
+         fighter.MoveFrame++;
+
+         if (fighter.MoveFrame >= action.TotalFrames)
+         {
+            fighter.CurrentMoveId = null;
+            fighter.MoveFrame = 0;
+            fighter.MovePhase = MovePhase.None;
+            fighter.CurrentMoveDirection = MoveDirection.Neutral;
+            fighter.CurrentMoveIntensity = MoveIntensity.Medium;
+            fighter.IsFreeCancelArmed = false;
+            fighter.FreeCancelOfferedInCurrentWindow = false;
+            fighter.Velocity = IntVector2.Zero;
+            fighter.AttackHitRegistry.Clear();
+            fighter.StateFrame = 0;
+            return;
+         }
+
+         fighter.MovePhase = ResolveMovePhase(action, fighter.MoveFrame);
+         var nextAnim = SnapshotMapper.ResolveAnimationState(fighter, action, outcome);
+         fighter.StateFrame = nextAnim == previousAnim ? fighter.StateFrame + 1 : 0;
+      }
+
+      private DecisionWindow? TryBuildNextDecisionWindow(GameState state)
+      {
+         var prompts = new List<PlayerDecisionPrompt>(2);
+
+         if (state.Player1.IsReadyForNewMove)
+         {
+            prompts.Add(new PlayerDecisionPrompt(
+                PlayerId.Player1,
+                new[] { DecisionReason.Ready },
+                GetAvailableChoices(state, PlayerId.Player1)));
+         }
+
+         if (state.Player2.IsReadyForNewMove)
+         {
+            prompts.Add(new PlayerDecisionPrompt(
+                PlayerId.Player2,
+                new[] { DecisionReason.Ready },
+                GetAvailableChoices(state, PlayerId.Player2)));
+         }
+
+         if (prompts.Count == 0)
+            return null;
+
+         return new DecisionWindow(state.TurnIndex, state.FrameIndex, prompts);
+      }
+
+      private static void ResolveTimeout(GameState state, List<CombatEvent> frameEvents)
+      {
+         state.MatchStatus = MatchStatus.Finished;
+         state.PendingDecisionWindow = null;
+
+         if (state.Player1.Health > state.Player2.Health)
+         {
+            state.Outcome = MatchOutcome.TimeoutWin(PlayerId.Player1);
+            frameEvents.Add(new CombatEvent
+            {
+               FrameIndex = state.FrameIndex,
+               Type = CombatEventType.Timeout,
+               ActorId = PlayerId.Player1,
+               Message = "Время матча истекло: победа Player1 по очкам здоровья."
+            });
+         }
+         else if (state.Player2.Health > state.Player1.Health)
+         {
+            state.Outcome = MatchOutcome.TimeoutWin(PlayerId.Player2);
+            frameEvents.Add(new CombatEvent
+            {
+               FrameIndex = state.FrameIndex,
+               Type = CombatEventType.Timeout,
+               ActorId = PlayerId.Player2,
+               Message = "Время матча истекло: победа Player2 по очкам здоровья."
+            });
+         }
+         else
+         {
+            state.Outcome = MatchOutcome.Draw();
+            frameEvents.Add(new CombatEvent
+            {
+               FrameIndex = state.FrameIndex,
+               Type = CombatEventType.Draw,
+               ActorId = PlayerId.Player1,
+               Message = "Время матча истекло: ничья."
+            });
+         }
+      }
+
+      private static MovePhase ResolveMovePhase(ActionDefinition action, int moveFrame)
+      {
+         if (moveFrame < action.StartupFrames)
+            return MovePhase.Startup;
+
+         if (moveFrame < action.StartupFrames + action.ActiveFrames)
+            return MovePhase.Active;
+
+         if (moveFrame < action.TotalFrames)
+            return MovePhase.Recovery;
+
+         return MovePhase.None;
+      }
 
       private AvailableChoice BuildActionChoice(ChoiceKind kind, FighterState fighter, ActionDefinition action)
       {
