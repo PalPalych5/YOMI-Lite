@@ -3,7 +3,7 @@
              x:Class="YomiLite.App.App"
              xmlns:local="using:YomiLite.App"
              RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+             <!-- Вариант темы "Default" следует системной теме. Также доступны "Dark" и "Light". -->
 
     <Application.Resources>
         <ResourceDictionary>

@@ -1,4 +1,3 @@
-﻿
 using Avalonia;
 using Avalonia.Media;
 using YomiLite.Rendering.Geometry;
@@ -7,92 +6,61 @@ namespace YomiLite.Rendering.Renderers;
 
 public static class ArenaRenderer
 {
-    private static readonly IBrush Background =
-        new SolidColorBrush(Color.Parse("#151A22"));
-
-    private static readonly IBrush ArenaBackground =
-        new SolidColorBrush(Color.Parse("#1C2530"));
-
-    private static readonly Pen GridPen =
-        new(Brushes.SlateGray, 0.5);
-
-    private static readonly Pen BorderPen =
-        new(Brushes.SlateGray, 1);
-
-    private static readonly Pen GroundPen =
-        new(Brushes.LightGray, 2);
-
     public static void Draw(
         DrawingContext context,
         in CoordinateTransform transform,
         Size viewport,
-        bool showGrid = true)
+        bool showGrid = true,
+        ArenaPalette? palette = null)
     {
-        context.FillRectangle(
-            Background, new Rect(viewport));
+        palette ??= ArenaPalette.Default;
+        context.FillRectangle(palette.Background, new Rect(viewport));
 
         if (!transform.IsValid)
             return;
 
-        // Фон и границы арены.
-        context.DrawRectangle(
-            ArenaBackground,
-            BorderPen,
-            transform.ArenaBounds);
+        var left = Math.Clamp(transform.Left, 0, viewport.Width);
+        var right = Math.Clamp(transform.Right, 0, viewport.Width);
+        context.FillRectangle(palette.Outside, new Rect(0, 0, left, viewport.Height));
+        context.FillRectangle(palette.Outside, new Rect(right, 0, viewport.Width - right, viewport.Height));
 
-        if (showGrid)
-            DrawGrid(context, in transform);
+        if (showGrid && transform.VisibleWorldBounds.Width > 0)
+            DrawGrid(context, in transform, palette.Grid);
 
-        DrawGround(context, in transform);
+        var groundY = transform.GroundY;
+        context.DrawLine(palette.Ground, new Point(0, groundY), new Point(viewport.Width, groundY));
+
+        // Выделяем игровую часть пола и отмечаем обе боковые стены.
+        context.DrawLine(palette.Boundary, new Point(transform.Left, groundY), new Point(transform.Right, groundY));
+        DrawWall(context, palette, transform.Left, groundY);
+        DrawWall(context, palette, transform.Right, groundY);
     }
 
-
-    private static void DrawGrid(
-        DrawingContext context,
-        in CoordinateTransform transform)
+    private static void DrawGrid(DrawingContext context, in CoordinateTransform transform, Pen grid)
     {
-        double left = transform.WorldLeft;
-        double right = transform.WorldRight;
+        var visible = transform.VisibleWorldBounds;
+        var floor = transform.WorldFloorY;
 
-        double floor = transform.WorldFloorY;
-        double top = transform.WorldTop;
-
-        int minX = (int)Math.Ceiling(left);
-        int maxX = (int)Math.Floor(right);
-
-        int minY = (int)Math.Ceiling(floor);
-        int maxY = (int)Math.Floor(top);
-
-        // Вертикальные линии.
-        for (int x = minX; x <= maxX; x++)
+        const int maxLinesPerAxis = 256;
+        var step = Math.Max(1, Math.Ceiling(Math.Max(visible.Width, visible.Height) / (maxLinesPerAxis - 1)));
+        for (var x = Math.Ceiling(visible.Left / step) * step; x <= visible.Right; x += step)
         {
-            context.DrawLine(
-                GridPen,
+            context.DrawLine(grid,
                 transform.ToScreen(x, floor),
-                transform.ToScreen(x, top));
+                transform.ToScreen(x, visible.Bottom));
         }
 
-        // Горизонтальные линии.
-        for (int y = minY; y <= maxY; y++)
+        for (var y = (Math.Floor(floor / step) + 1) * step; y <= visible.Bottom; y += step)
         {
-            context.DrawLine(
-                GridPen,
-                transform.ToScreen(left, y),
-                transform.ToScreen(right, y));
+            context.DrawLine(grid,
+                transform.ToScreen(visible.Left, y),
+                transform.ToScreen(visible.Right, y));
         }
     }
 
-    private static void DrawGround(
-        DrawingContext context,
-        in CoordinateTransform transform)
+    private static void DrawWall(DrawingContext context, ArenaPalette palette, double x, double groundY)
     {
-        context.DrawLine(
-            GroundPen,
-            transform.ToScreen(
-                transform.WorldLeft,
-                transform.WorldFloorY),
-            transform.ToScreen(
-                transform.WorldRight,
-                transform.WorldFloorY));
+        context.DrawLine(palette.Wall, new Point(x, 0), new Point(x, groundY));
+        context.DrawLine(palette.Boundary, new Point(x, Math.Max(0, groundY - 9)), new Point(x, groundY));
     }
 }

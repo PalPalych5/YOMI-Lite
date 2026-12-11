@@ -6,14 +6,13 @@ namespace YomiLite.App;
 
 sealed class Program
 {
-    // Initialization code. Don't use any Avalonia, third-party APIs or any
-    // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
-    // yet and stuff might break.
+    // Код инициализации. Не используйте API Avalonia, сторонние библиотеки и код,
+    // зависящий от SynchronizationContext, до вызова AppMain: подсистемы ещё не инициализированы.
     [STAThread]
     public static void Main(string[] args) => BuildAvaloniaApp()
         .StartWithClassicDesktopLifetime(args);
 
-    // Avalonia configuration, don't remove; also used by visual designer.
+    // Конфигурация Avalonia, не удалять; используется также визуальным дизайнером.
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()

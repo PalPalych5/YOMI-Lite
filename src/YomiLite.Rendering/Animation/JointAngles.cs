@@ -51,7 +51,7 @@ internal readonly record struct JointAngles(
     {
         t = Math.Clamp(t, 0.0, 1.0);
 
-        // Smoothstep.
+        // Функция сглаживания (smoothstep).
         t = t * t * (3.0 - 2.0 * t);
 
         return new JointAngles(

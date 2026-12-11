@@ -6,11 +6,14 @@ using ReactiveUI;
 using YomiLite.App.Localization;
 using YomiLite.App.Models;
 using YomiLite.App.Multiplayer;
+using YomiLite.Core;
 
 namespace YomiLite.App.ViewModels;
 
 public sealed class BattleViewModel : ViewModelBase
 {
+    private readonly IGameSimulator _simulator = new SimulationEngine();
+    private FrameSnapshot _snapshot;
     private ActionOption? _inspectedAction;
     private MovementPosition? _selectedPosition;
     private LocalDecisionCollection<DemoParticipant, (string Action, MovementPosition? Position)> _window =
@@ -24,6 +27,7 @@ public sealed class BattleViewModel : ViewModelBase
 
     public BattleViewModel()
     {
+        _snapshot = CreateInitialSnapshot();
         _movementPositions = GetMovementPositions();
         LockInCommand = ReactiveCommand.Create(
             LockIn,
@@ -32,6 +36,8 @@ public sealed class BattleViewModel : ViewModelBase
         AcceptHandoffCommand = ReactiveCommand.Create(AcceptHandoff, this.WhenAnyValue(vm => vm.IsHandoff));
         ResetDemoCommand = ReactiveCommand.Create(ResetDemo);
     }
+
+    public FrameSnapshot Snapshot => _snapshot;
 
     public bool ShowActionNames
     {
@@ -103,12 +109,10 @@ public sealed class BattleViewModel : ViewModelBase
 
     public bool ShowJump => InspectedAction?.Picker == PickerKind.Jump;
     public bool ShowDi => InspectedAction?.Picker == PickerKind.Di;
-    public bool ShowSpatial => ShowJump || ShowDi;
-    public bool ShowHint => !ShowParameters && !ShowSpatial && ParameterHint is not null;
+    public bool ShowHint => !ShowParameters && !ShowJump && !ShowDi && ParameterHint is not null;
     public bool CanArmCancel => InspectedAction?.CanArmCancel == true;
-    public bool HasParameters => ShowParameters || ShowSpatial || ShowHint || CanArmCancel;
-    public IReadOnlyList<SpatialOption> SpatialOptions => ShowDi ? BattleParameters.Di :
-        ShowJump ? BattleParameters.Jump : [];
+    public bool HasParameters => ShowParameters || ShowJump || ShowHint || CanArmCancel;
+    public IReadOnlyList<SpatialOption> JumpOptions => BattleParameters.Jump;
     public IReadOnlyList<SpatialOption> DiOptions => BattleParameters.Di;
     public SpatialOption DiSelection
     {
@@ -130,7 +134,7 @@ public sealed class BattleViewModel : ViewModelBase
         get => _spatialSelection;
         set
         {
-            if (!CanEdit || value == _spatialSelection || (value is not null && !SpatialOptions.Contains(value))) return;
+            if (!CanEdit || value == _spatialSelection || (value is not null && !(ShowDi ? DiOptions.Contains(value) : ShowJump && JumpOptions.Contains(value)))) return;
             this.RaiseAndSetIfChanged(ref _spatialSelection, value);
             RefreshDecisionPreview();
         }
@@ -161,6 +165,7 @@ public sealed class BattleViewModel : ViewModelBase
         ? "Подтвердить выбор. Пробел работает при фокусе на арене или кнопке."
         : InspectedAction is null ? "Выберите действие." : "Выберите направление и дистанцию.");
     public bool HasSelectedAction => InspectedAction is not null;
+    public string CurrentActionLabel => InspectedAction?.Name ?? "Выберите действие";
     public string? DecisionDescription => InspectedAction?.Description;
     public string DecisionSummary => IsConfirmed
         ? BattleText.DemoWindowComplete
@@ -171,6 +176,15 @@ public sealed class BattleViewModel : ViewModelBase
         : SpatialSelection?.Name;
     public bool ShowParameters => InspectedAction?.UsesMovementParameters == true;
     public string? ParameterHint => InspectedAction?.ParameterHint;
+
+    public bool CancelCurrentSelection()
+    {
+        if (!CanEdit || !HasSelectedAction)
+            return false;
+
+        SelectAction(null);
+        return true;
+    }
 
     private void SelectAction(ActionOption? action)
     {
@@ -198,11 +212,9 @@ public sealed class BattleViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(ParameterHint));
         this.RaisePropertyChanged(nameof(ShowJump));
         this.RaisePropertyChanged(nameof(ShowDi));
-        this.RaisePropertyChanged(nameof(ShowSpatial));
         this.RaisePropertyChanged(nameof(ShowHint));
         this.RaisePropertyChanged(nameof(CanArmCancel));
         this.RaisePropertyChanged(nameof(HasParameters));
-        this.RaisePropertyChanged(nameof(SpatialOptions));
         RefreshDecisionPreview();
     }
 
@@ -215,6 +227,7 @@ public sealed class BattleViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(DiSelection));
         this.RaisePropertyChanged(nameof(DecisionDescription));
         this.RaisePropertyChanged(nameof(HasSelectedAction));
+        this.RaisePropertyChanged(nameof(CurrentActionLabel));
     }
 
     private void LockIn()
@@ -238,8 +251,12 @@ public sealed class BattleViewModel : ViewModelBase
         }
     }
 
+    private FrameSnapshot CreateInitialSnapshot() =>
+        _simulator.CreateSnapshot(_simulator.CreateInitialState());
+
     private void ResetDemo()
     {
+        this.RaiseAndSetIfChanged(ref _snapshot, CreateInitialSnapshot(), nameof(Snapshot));
         SelectAction(null);
         _window = new(DemoBattleData.RequiredPlayers);
         LoadPlayerOptions();
