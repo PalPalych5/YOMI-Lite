@@ -224,8 +224,98 @@ namespace YomiLite.Core
          return SimulateFrames(nextState, _maxFramesPerTurn, stopAtNextDecision: true);
       }
 
-      public PredictionResult Predict(PredictionRequest request) =>
-          throw new NotImplementedException("Issue #5");
+      public PredictionResult Predict(PredictionRequest request)
+      {
+         ArgumentNullException.ThrowIfNull(request);
+
+         if (request.FrameLimit <= 0)
+            throw new ArgumentOutOfRangeException(nameof(request), "Лимит кадров прогноза должен быть положительным.");
+
+         if (request.BaseState.MatchStatus == MatchStatus.Finished || request.BaseState.RemainingMatchFrames <= 0)
+            throw new InvalidOperationException("Нельзя построить прогноз для завершённого матча.");
+
+         var window = request.BaseState.PendingDecisionWindow
+             ?? throw new InvalidOperationException("В базовом состоянии отсутствует активное окно принятия решений.");
+
+         // Изолированная копия, чтобы многократный вызов Predict не менял request.BaseState и реальный матч
+         var workingState = request.BaseState.Clone();
+
+         int p1HealthBefore = workingState.Player1.Health;
+         int p1SuperBefore = workingState.Player1.SuperMeter;
+         int p1BurstBefore = workingState.Player1.BurstMeter;
+         int p1ChargesBefore = workingState.Player1.FreeCancelCharges;
+
+         int p2HealthBefore = workingState.Player2.Health;
+         int p2SuperBefore = workingState.Player2.SuperMeter;
+         int p2BurstBefore = workingState.Player2.BurstMeter;
+         int p2ChargesBefore = workingState.Player2.FreeCancelCharges;
+
+         var validatedChoices = ValidateSubmittedChoices(workingState, window, request.HypotheticalChoices);
+
+         workingState.PendingDecisionWindow = null;
+         workingState.MatchStatus = MatchStatus.Simulating;
+
+         ApplyChoicesSimultaneously(workingState, validatedChoices);
+
+         var simResult = SimulateFrames(workingState, request.FrameLimit, request.StopAtNextDecision);
+
+         var resourceDeltas = new[]
+         {
+                new ResourceDelta(
+                    PlayerId.Player1,
+                    simResult.State.Player1.Health - p1HealthBefore,
+                    simResult.State.Player1.SuperMeter - p1SuperBefore,
+                    simResult.State.Player1.BurstMeter - p1BurstBefore,
+                    simResult.State.Player1.FreeCancelCharges - p1ChargesBefore),
+                new ResourceDelta(
+                    PlayerId.Player2,
+                    simResult.State.Player2.Health - p2HealthBefore,
+                    simResult.State.Player2.SuperMeter - p2SuperBefore,
+                    simResult.State.Player2.BurstMeter - p2BurstBefore,
+                    simResult.State.Player2.FreeCancelCharges - p2ChargesBefore)
+            };
+
+         return new PredictionResult
+         {
+            FrameSnapshots = simResult.FrameSnapshots,
+            CombatEvents = simResult.CombatEvents,
+            FinalState = simResult.State,
+            EndpointDecisionWindow = simResult.NextDecisionWindow,
+            ResourceDeltas = resourceDeltas,
+            FrameAdvantageP1 = ComputeFrameAdvantageP1(simResult.State),
+            Truncated = simResult.StopReason == SimulationStopReason.FrameLimitReached
+         };
+      }
+      private int? ComputeFrameAdvantageP1(GameState state)
+      {
+         if (state.MatchStatus == MatchStatus.Finished || state.PendingDecisionWindow is null)
+            return null;
+
+         int? p1Remaining = GetRemainingBusyFrames(state.Player1);
+         int? p2Remaining = GetRemainingBusyFrames(state.Player2);
+
+         if (p1Remaining is null || p2Remaining is null)
+            return null;
+
+         return p2Remaining.Value - p1Remaining.Value;
+      }
+
+      private int? GetRemainingBusyFrames(FighterState fighter)
+      {
+         if (fighter.IsReadyForNewMove)
+            return 0;
+
+         if (fighter.CurrentMoveId is not null)
+         {
+            var action = _catalog.GetById(fighter.CurrentMoveId);
+            return action is null ? null : Math.Max(0, action.TotalFrames - fighter.MoveFrame);
+         }
+
+         if (fighter.IsKnockedDown)
+            return fighter.KnockdownFrames;
+
+         return Math.Max(fighter.HitstunFrames, fighter.BlockstunFrames);
+      }
 
       internal Dictionary<PlayerId, DecisionChoice> ValidateSubmittedChoices(
           GameState state,
