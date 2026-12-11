@@ -6,19 +6,21 @@ namespace YomiLite.Core
 {
    public sealed class SimulationEngine : IGameSimulator
    {
-      private const int MaxSimulationFramesPerTurn = 600;
-      private const int StepLowSpeedPerFrame = 60;
-      private const int StepMediumSpeedPerFrame = 100;
-      private const int StepHighSpeedPerFrame = 140;
-
       private static readonly IReadOnlyList<DIDirection> AllDIDirections =
           Enum.GetValues<DIDirection>();
 
       private readonly IActionCatalog _catalog;
+      private readonly int _maxFramesPerTurn;
 
-      public SimulationEngine(IActionCatalog? catalog = null)
+      public SimulationEngine(
+          IActionCatalog? catalog = null,
+          int maxFramesPerTurn = SimulationConstants.DefaultMaxTurnSimulationFrames)
       {
+         if (maxFramesPerTurn <= 0)
+            throw new ArgumentOutOfRangeException(nameof(maxFramesPerTurn), "Лимит кадров на ход должен быть положительным.");
+
          _catalog = catalog ?? new DefaultActionCatalog();
+         _maxFramesPerTurn = maxFramesPerTurn;
       }
 
       public GameState CreateInitialState(int timeLimitFrames = SimulationConstants.DefaultMatchTimeLimitFrames)
@@ -205,31 +207,27 @@ namespace YomiLite.Core
          ArgumentNullException.ThrowIfNull(state);
          ArgumentNullException.ThrowIfNull(choices);
 
-         if (state.MatchStatus == MatchStatus.Finished)
+         if (state.MatchStatus == MatchStatus.Finished || state.RemainingMatchFrames <= 0)
             throw new InvalidOperationException("Матч уже завершён.");
 
          var window = state.PendingDecisionWindow
              ?? throw new InvalidOperationException("В текущем состоянии отсутствует активное окно принятия решений.");
 
-         // 1. Полная проверка до любых изменений состояния
          var validatedChoices = ValidateSubmittedChoices(state, window, choices);
 
-         // 2. Работаем с изолированной копией, чтобы не мутировать входной GameState
          var nextState = state.Clone();
          nextState.PendingDecisionWindow = null;
          nextState.MatchStatus = MatchStatus.Simulating;
 
-         // 3. Одновременное применение решений всех игроков текущего окна
          ApplyChoicesSimultaneously(nextState, validatedChoices);
 
-         // 4. Покадровая симуляция (1/60 игровой секунды на шаг) до следующего окна или финала
-         return SimulateFrames(nextState);
+         return SimulateFrames(nextState, _maxFramesPerTurn, stopAtNextDecision: true);
       }
 
       public PredictionResult Predict(PredictionRequest request) =>
           throw new NotImplementedException("Issue #5");
 
-      private Dictionary<PlayerId, DecisionChoice> ValidateSubmittedChoices(
+      internal Dictionary<PlayerId, DecisionChoice> ValidateSubmittedChoices(
           GameState state,
           DecisionWindow window,
           IReadOnlyList<PlayerChoice> choices)
@@ -261,16 +259,103 @@ namespace YomiLite.Core
          return result;
       }
 
-      private void ApplyChoicesSimultaneously(
+      internal void ApplyChoicesSimultaneously(
           GameState state,
           IReadOnlyDictionary<PlayerId, DecisionChoice> choicesByPlayer)
       {
-         // Применяем строго в детерминированном порядке на одном и том же исходном кадре
          if (choicesByPlayer.TryGetValue(PlayerId.Player1, out var p1Choice))
             ApplySingleChoice(state.Player1, p1Choice);
 
          if (choicesByPlayer.TryGetValue(PlayerId.Player2, out var p2Choice))
             ApplySingleChoice(state.Player2, p2Choice);
+      }
+
+      internal SimulationResult SimulateFrames(
+          GameState state,
+          int maxFrames,
+          bool stopAtNextDecision = true)
+      {
+         var snapshots = new List<FrameSnapshot>();
+         var allEvents = new List<CombatEvent>();
+
+         for (int step = 0; step < maxFrames; step++)
+         {
+            state.FrameIndex++;
+            if (state.RemainingMatchFrames > 0)
+               state.RemainingMatchFrames--;
+
+            var frameEvents = new List<CombatEvent>();
+
+            // 1. Расчёт скоростей текущего кадра
+            UpdateFighterMotionIntent(state.Player1);
+            UpdateFighterMotionIntent(state.Player2);
+
+            // 2. Перемещение, границы арены с учётом ширины тела и pushbox
+            ArenaPhysics.StepMovementAndCollisions(state);
+
+            // 3. Продвижение счётчиков кадров и обновление Facing
+            AdvanceFighterFrame(state.Player1, state.Outcome);
+            AdvanceFighterFrame(state.Player2, state.Outcome);
+            ArenaPhysics.UpdateFacingDirections(state);
+
+            // 4. Проверка завершения матча по времени
+            if (state.RemainingMatchFrames <= 0)
+            {
+               ResolveTimeout(state, frameEvents);
+               allEvents.AddRange(frameEvents);
+               snapshots.Add(CreateSnapshot(state, frameEvents));
+
+               return new SimulationResult
+               {
+                  State = state,
+                  FrameSnapshots = snapshots,
+                  CombatEvents = allEvents,
+                  NextDecisionWindow = null,
+                  StopReason = SimulationStopReason.MatchFinished,
+                  Outcome = state.Outcome
+               };
+            }
+
+            // 5. Проверка открытия нового окна решений
+            var nextWindow = TryBuildNextDecisionWindow(state);
+            if (nextWindow is not null && stopAtNextDecision)
+            {
+               state.TurnIndex++;
+               nextWindow = nextWindow with { TurnIndex = state.TurnIndex };
+               state.PendingDecisionWindow = nextWindow;
+               state.MatchStatus = MatchStatus.Planning;
+
+               allEvents.AddRange(frameEvents);
+               snapshots.Add(CreateSnapshot(state, frameEvents));
+
+               return new SimulationResult
+               {
+                  State = state,
+                  FrameSnapshots = snapshots,
+                  CombatEvents = allEvents,
+                  NextDecisionWindow = nextWindow,
+                  StopReason = SimulationStopReason.NextDecisionWindow,
+                  Outcome = state.Outcome
+               };
+            }
+
+            allEvents.AddRange(frameEvents);
+            snapshots.Add(CreateSnapshot(state, frameEvents));
+         }
+
+         // Сработал защитный лимит кадров на один ход
+         state.PendingDecisionWindow = null;
+         state.MatchStatus = MatchStatus.Simulating;
+
+         return new SimulationResult
+         {
+            State = state,
+            FrameSnapshots = snapshots,
+            CombatEvents = allEvents,
+            NextDecisionWindow = null,
+            StopReason = SimulationStopReason.FrameLimitReached,
+            Outcome = state.Outcome
+         };
       }
 
       private void ApplySingleChoice(FighterState fighter, DecisionChoice choice)
@@ -324,88 +409,6 @@ namespace YomiLite.Core
          fighter.AirOptionsRemaining = Math.Max(0, fighter.AirOptionsRemaining - action.ResourceCost.AirOptionCost);
       }
 
-      private SimulationResult SimulateFrames(GameState state)
-      {
-         var snapshots = new List<FrameSnapshot>();
-         var allEvents = new List<CombatEvent>();
-
-         for (int step = 0; step < MaxSimulationFramesPerTurn; step++)
-         {
-            state.FrameIndex++;
-            if (state.RemainingMatchFrames > 0)
-               state.RemainingMatchFrames--;
-
-            var frameEvents = new List<CombatEvent>();
-
-            // 1. Расчёт скоростей текущего кадра для обоих бойцов
-            UpdateFighterMotionIntent(state.Player1);
-            UpdateFighterMotionIntent(state.Player2);
-
-            // 2. Перемещение, ограничение границами с учётом ширины тела и pushbox
-            ArenaPhysics.StepMovementAndCollisions(state);
-
-            // 3. Продвижение счётчиков кадров действий, переход в готовность и обновление Facing
-            AdvanceFighterFrame(state.Player1, state.Outcome);
-            AdvanceFighterFrame(state.Player2, state.Outcome);
-            ArenaPhysics.UpdateFacingDirections(state);
-
-            // 4. Проверка завершения времени матча
-            if (state.RemainingMatchFrames <= 0)
-            {
-               ResolveTimeout(state, frameEvents);
-               allEvents.AddRange(frameEvents);
-               snapshots.Add(CreateSnapshot(state, frameEvents));
-
-               return new SimulationResult
-               {
-                  State = state,
-                  FrameSnapshots = snapshots,
-                  CombatEvents = allEvents,
-                  NextDecisionWindow = null,
-                  StopReason = SimulationStopReason.MatchFinished,
-                  Outcome = state.Outcome
-               };
-            }
-
-            // 5. Проверка открытия следующего окна решений
-            var nextWindow = TryBuildNextDecisionWindow(state);
-            if (nextWindow is not null)
-            {
-               state.TurnIndex++;
-               nextWindow = nextWindow with { TurnIndex = state.TurnIndex };
-               state.PendingDecisionWindow = nextWindow;
-               state.MatchStatus = MatchStatus.Planning;
-
-               allEvents.AddRange(frameEvents);
-               snapshots.Add(CreateSnapshot(state, frameEvents));
-
-               return new SimulationResult
-               {
-                  State = state,
-                  FrameSnapshots = snapshots,
-                  CombatEvents = allEvents,
-                  NextDecisionWindow = nextWindow,
-                  StopReason = SimulationStopReason.NextDecisionWindow,
-                  Outcome = state.Outcome
-               };
-            }
-
-            allEvents.AddRange(frameEvents);
-            snapshots.Add(CreateSnapshot(state, frameEvents));
-         }
-
-         state.MatchStatus = MatchStatus.Planning;
-         return new SimulationResult
-         {
-            State = state,
-            FrameSnapshots = snapshots,
-            CombatEvents = allEvents,
-            NextDecisionWindow = state.PendingDecisionWindow,
-            StopReason = SimulationStopReason.FrameLimitReached,
-            Outcome = state.Outcome
-         };
-      }
-
       private void UpdateFighterMotionIntent(FighterState fighter)
       {
          if (fighter.CurrentMoveId is null)
@@ -418,13 +421,19 @@ namespace YomiLite.Core
          {
             int speed = fighter.CurrentMoveIntensity switch
             {
-               MoveIntensity.Low => StepLowSpeedPerFrame,
-               MoveIntensity.High => StepHighSpeedPerFrame,
-               _ => StepMediumSpeedPerFrame
+               MoveIntensity.Low => SimulationConstants.StepLowSpeedPerFrame,
+               MoveIntensity.High => SimulationConstants.StepHighSpeedPerFrame,
+               _ => SimulationConstants.StepMediumSpeedPerFrame
+            };
+
+            int directionSign = fighter.CurrentMoveDirection switch
+            {
+               MoveDirection.Forward => 1,
+               MoveDirection.Backward => -1,
+               _ => 0
             };
 
             int facingSign = (int)fighter.Facing;
-            int directionSign = fighter.CurrentMoveDirection == MoveDirection.Backward ? -1 : 1;
             fighter.Velocity = new IntVector2(facingSign * directionSign * speed, 0);
             return;
          }
@@ -503,26 +512,34 @@ namespace YomiLite.Core
       {
          state.MatchStatus = MatchStatus.Finished;
          state.PendingDecisionWindow = null;
+         state.Player1.Velocity = IntVector2.Zero;
+         state.Player2.Velocity = IntVector2.Zero;
 
          if (state.Player1.Health > state.Player2.Health)
          {
             state.Outcome = MatchOutcome.TimeoutWin(PlayerId.Player1);
+            state.Player1.StateFrame = 0;
+            state.Player2.StateFrame = 0;
             frameEvents.Add(new CombatEvent
             {
                FrameIndex = state.FrameIndex,
                Type = CombatEventType.Timeout,
                ActorId = PlayerId.Player1,
+               TargetId = PlayerId.Player2,
                Message = "Время матча истекло: победа Player1 по очкам здоровья."
             });
          }
          else if (state.Player2.Health > state.Player1.Health)
          {
             state.Outcome = MatchOutcome.TimeoutWin(PlayerId.Player2);
+            state.Player1.StateFrame = 0;
+            state.Player2.StateFrame = 0;
             frameEvents.Add(new CombatEvent
             {
                FrameIndex = state.FrameIndex,
                Type = CombatEventType.Timeout,
                ActorId = PlayerId.Player2,
+               TargetId = PlayerId.Player1,
                Message = "Время матча истекло: победа Player2 по очкам здоровья."
             });
          }
@@ -534,6 +551,7 @@ namespace YomiLite.Core
                FrameIndex = state.FrameIndex,
                Type = CombatEventType.Draw,
                ActorId = PlayerId.Player1,
+               TargetId = PlayerId.Player2,
                Message = "Время матча истекло: ничья."
             });
          }

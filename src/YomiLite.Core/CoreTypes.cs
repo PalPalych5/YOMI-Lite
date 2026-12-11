@@ -27,6 +27,10 @@ namespace YomiLite.Core
       public static readonly IntRect DefaultStandingHurtbox = new(-350, 0, 700, 2000);
       public const int FighterPushboxHalfWidth = 350;
       public const int FighterPushboxHeight = 2000;
+      public const int DefaultMaxTurnSimulationFrames = 600;
+      public const int StepLowSpeedPerFrame = 60;
+      public const int StepMediumSpeedPerFrame = 100;
+      public const int StepHighSpeedPerFrame = 140;
    }
 
    public readonly record struct IntVector2(int X, int Y)

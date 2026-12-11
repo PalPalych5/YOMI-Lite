@@ -153,8 +153,10 @@ namespace YomiLite.Core
          if (fighter.BlockstunFrames > 0)
             return FighterAnimationState.Blockstun;
 
-         if (outcome?.Winner == fighter.Id)
-            return FighterAnimationState.Victory;
+         if (outcome?.Winner is not null)
+            return outcome.Winner == fighter.Id
+                ? FighterAnimationState.Victory
+                : FighterAnimationState.Defeat;
 
          if (action is not null)
          {
