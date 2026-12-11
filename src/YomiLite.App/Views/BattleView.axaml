@@ -78,16 +78,26 @@
             <Setter Property="Padding" Value="16,8,16,6" />
         </Style>
         <Style Selector="views|BattleView.wide PathIcon.action-glyph">
-            <Setter Property="Width" Value="29" />
-            <Setter Property="Height" Value="29" />
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="33" />
         </Style>
-        <Style Selector="RadioButton.inspect-only PathIcon.action-glyph">
+        <Style Selector="RadioButton.battle-action PathIcon.action-glyph">
             <Setter Property="Opacity" Value="0.62" />
         </Style>
-        <Style Selector="RadioButton:pointerover PathIcon.action-glyph">
+        <Style Selector="RadioButton.battle-action:pointerover PathIcon.action-glyph">
             <Setter Property="Opacity" Value="1" />
         </Style>
-        <Style Selector="RadioButton:checked PathIcon.action-glyph">
+        <Style Selector="RadioButton.battle-action:checked PathIcon.action-glyph">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="RadioButton.context-action PathIcon.context-glyph">
+            <Setter Property="Foreground" Value="{DynamicResource BattleText}" />
+            <Setter Property="Opacity" Value="0.62" />
+        </Style>
+        <Style Selector="RadioButton.context-action:pointerover PathIcon.context-glyph">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="RadioButton.context-action:checked PathIcon.context-glyph">
             <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="TextBlock.active-player.player-one">
@@ -120,16 +130,8 @@
             <Setter Property="Width" Value="70" />
         </Style>
         <Style Selector="PathIcon.action-glyph">
-            <Setter Property="Width" Value="24" />
-            <Setter Property="Height" Value="24" />
-        </Style>
-        <Style Selector="PathIcon.action-glyph.solid">
-            <Setter Property="MaxWidth" Value="22" />
-            <Setter Property="MaxHeight" Value="22" />
-        </Style>
-        <Style Selector="views|BattleView.wide PathIcon.action-glyph.solid">
-            <Setter Property="MaxWidth" Value="26" />
-            <Setter Property="MaxHeight" Value="26" />
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="28" />
         </Style>
         <Style Selector="TextBlock.action-name">
             <Setter Property="FontSize" Value="11" />
@@ -181,7 +183,7 @@
         <Style Selector="TextBlock.decision-status.ready">
             <Setter Property="Foreground" Value="{DynamicResource BattleReady}" />
         </Style>
-        <Style Selector=":is(Window).light-palette PathIcon.action-glyph">
+        <Style Selector=":is(Window).light-palette PathIcon.action-glyph, :is(Window).light-palette PathIcon.context-glyph">
             <Setter Property="Foreground" Value="{DynamicResource BattleMovementIcon}" />
         </Style>
         <Style Selector=":is(Window).light-palette StackPanel.attack PathIcon.action-glyph">
@@ -202,8 +204,8 @@
         <Style Selector=":is(Window).light-palette TextBlock.group-heading.special">
             <Setter Property="Foreground" Value="{DynamicResource BattleSpecial}" />
         </Style>
-        <Style Selector=":is(Window).light-palette RadioButton.inspect-only:not(:pointerover):not(:checked) PathIcon.action-glyph">
-            <Setter Property="Opacity" Value="0.84" />
+        <Style Selector=":is(Window).light-palette RadioButton.battle-action:not(:pointerover):not(:checked) PathIcon.action-glyph, :is(Window).light-palette RadioButton.context-action:not(:pointerover):not(:checked) PathIcon.context-glyph">
+            <Setter Property="Opacity" Value="0.72" />
         </Style>
         <Style Selector=":is(Window).light-palette views|BattleView.player-one RadioButton:checked /template/ PathIcon#SelectionMark, :is(Window).light-palette views|BattleView.player-one ListBoxItem:selected /template/ PathIcon#SelectionMark">
             <Setter Property="Foreground" Value="{DynamicResource BattlePlayerOne}" />
@@ -319,11 +321,11 @@
                                              Command="{Binding SelectActionCommand}" CommandParameter="{Binding Getup}"
                                              AutomationProperties.Name="{Binding Getup.Name}" ToolTip.Tip="{Binding Getup.Tooltip}"
                                              ToolTip.Placement="Top" GotFocus="OnActionFocus" LostFocus="OnActionBlur">
-                                    <Grid RowDefinitions="24,Auto" HorizontalAlignment="Center">
-                                        <PathIcon Width="17" Height="17" VerticalAlignment="Center"
+                                    <Grid RowDefinitions="24,Auto">
+                                        <PathIcon Classes="context-glyph" Width="24" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   Data="{Binding Getup.IconKey, Converter={StaticResource BattleIconConverter}, ConverterParameter={StaticResource BattleActionIcons}}" />
                                         <TextBlock Grid.Row="1" Text="Подъём" Classes="action-name" TextAlignment="Center"
-                                                   IsVisible="{Binding ShowActionNames}" />
+                                                   HorizontalAlignment="Center" IsVisible="{Binding ShowActionNames}" />
                                     </Grid>
                                 </RadioButton>
                                 <RadioButton Theme="{StaticResource BattleCompactAction}" Classes="context-action"
@@ -332,11 +334,11 @@
                                              Command="{Binding SelectActionCommand}" CommandParameter="{Binding TechRoll}"
                                              AutomationProperties.Name="{Binding TechRoll.Name}" ToolTip.Tip="{Binding TechRoll.Tooltip}"
                                              ToolTip.Placement="Top" GotFocus="OnActionFocus" LostFocus="OnActionBlur">
-                                    <Grid RowDefinitions="24,Auto" HorizontalAlignment="Center">
-                                        <PathIcon Width="17" Height="17" VerticalAlignment="Center"
+                                    <Grid RowDefinitions="24,Auto">
+                                        <PathIcon Classes="context-glyph" Width="24" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   Data="{Binding TechRoll.IconKey, Converter={StaticResource BattleIconConverter}, ConverterParameter={StaticResource BattleActionIcons}}" />
                                         <TextBlock Grid.Row="1" Text="Перекат" Classes="action-name" TextAlignment="Center"
-                                                   IsVisible="{Binding ShowActionNames}" />
+                                                   HorizontalAlignment="Center" IsVisible="{Binding ShowActionNames}" />
                                     </Grid>
                                 </RadioButton>
                             </StackPanel>
@@ -350,11 +352,11 @@
                                              Command="{Binding SelectActionCommand}" CommandParameter="{Binding Hold}"
                                              AutomationProperties.Name="{Binding Hold.Name}" ToolTip.Tip="{Binding Hold.Tooltip}"
                                              ToolTip.Placement="Top" GotFocus="OnActionFocus" LostFocus="OnActionBlur">
-                                    <Grid RowDefinitions="24,Auto" HorizontalAlignment="Center">
-                                        <PathIcon Width="17" Height="17" VerticalAlignment="Center"
+                                    <Grid RowDefinitions="24,Auto">
+                                        <PathIcon Classes="context-glyph" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   Data="{Binding Hold.IconKey, Converter={StaticResource BattleIconConverter}, ConverterParameter={StaticResource BattleActionIcons}}" />
                                         <TextBlock Grid.Row="1" Text="Продолжить" Classes="action-name" TextAlignment="Center"
-                                                   IsVisible="{Binding ShowActionNames}" />
+                                                   HorizontalAlignment="Center" IsVisible="{Binding ShowActionNames}" />
                                     </Grid>
                                 </RadioButton>
                                 <RadioButton Theme="{StaticResource BattleCompactAction}" Classes="context-action"
@@ -363,11 +365,11 @@
                                              Command="{Binding SelectActionCommand}" CommandParameter="{Binding FreeCancel}"
                                              AutomationProperties.Name="{Binding FreeCancel.Name}" ToolTip.Tip="{Binding FreeCancel.Tooltip}"
                                              ToolTip.Placement="Top" GotFocus="OnActionFocus" LostFocus="OnActionBlur">
-                                    <Grid RowDefinitions="24,Auto" HorizontalAlignment="Center">
-                                        <PathIcon Width="17" Height="17" VerticalAlignment="Center"
+                                    <Grid RowDefinitions="24,Auto">
+                                        <PathIcon Classes="context-glyph" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   Data="{Binding FreeCancel.IconKey, Converter={StaticResource BattleIconConverter}, ConverterParameter={StaticResource BattleActionIcons}}" />
                                         <TextBlock Grid.Row="1" Text="Отменить" Classes="action-name" TextAlignment="Center"
-                                                   IsVisible="{Binding ShowActionNames}" />
+                                                   HorizontalAlignment="Center" IsVisible="{Binding ShowActionNames}" />
                                     </Grid>
                                 </RadioButton>
                             </StackPanel>
@@ -512,8 +514,8 @@
                                                                                IsVisible="{Binding !IsAvailable}" />
                                                                 </StackPanel>
                                                             </ToolTip.Tip>
-                                                            <Grid RowDefinitions="30,Auto" HorizontalAlignment="Center">
-                                                                <PathIcon Classes="action-glyph" HorizontalAlignment="Center" VerticalAlignment="Center" Classes.solid="{Binding HasSolidIcon}" IsVisible="{Binding HasIcon}"
+                                                            <Grid RowDefinitions="32,Auto" HorizontalAlignment="Center">
+                                                                <PathIcon Classes="action-glyph" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding HasIcon}"
                                                                           Data="{Binding IconKey, Converter={StaticResource BattleIconConverter}, ConverterParameter={StaticResource BattleActionIcons}}" />
                                                                 <TextBlock Grid.Row="1" Classes="action-name"
                                                                            IsVisible="{Binding $parent[views:BattleView].((vm:BattleViewModel)DataContext).ShowActionNames}"
